@@ -35,9 +35,6 @@ jobs:
           distribution: 'temurin'
           cache: gradle
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-
       - name: Update Android Manifest and Gradle for ${{ matrix.module }}
         run: |
           sed -i 's|applicationId ".*"|applicationId "${{ matrix.app_id }}"|g' app/build.gradle
@@ -48,7 +45,6 @@ jobs:
         run: ./gradlew assembleDebug
 
       - name: Upload APK
-        uses: actions/upload-artifact@v3
         with:
           name: ${{ matrix.module }}-debug
           path: app/build/outputs/apk/debug/app-debug.apk
