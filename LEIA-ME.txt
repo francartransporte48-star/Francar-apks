@@ -1,0 +1,13 @@
+FRANCAR - três aplicativos
+
+Depois de publicar o conteúdo deste ZIP na raiz do site Netlify, use:
+
+Passageiro:  https://SEU-SITE.netlify.app/
+              ou /passageiro
+Motorista:   https://SEU-SITE.netlify.app/motorista.html
+              ou /motorista
+Administrador: https://SEU-SITE.netlify.app/admin.html
+                ou /admin
+
+Os atalhos /passageiro, /motorista e /admin são configurados em _redirects.
+Os arquivos originais index.html, motorista.html e admin.html foram preservados.

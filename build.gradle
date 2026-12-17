@@ -1,0 +1,26 @@
+plugins {
+    id 'com.android.application'
+}
+
+def appId = project.findProperty('appId') ?: 'br.com.francar.passageiro'
+def appName = project.findProperty('appName') ?: 'FRANCAR Passageiro'
+def startUrl = project.findProperty('startUrl') ?: 'https://francartransporteparticular.netlify.app/'
+
+android {
+    namespace 'br.com.francar.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId appId
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+        buildConfigField 'String', 'START_URL', '"' + startUrl + '"'
+        resValue 'string', 'app_name', appName
+    }
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

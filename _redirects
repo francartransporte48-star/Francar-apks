@@ -1,0 +1,7 @@
+# FRANCAR - atalhos para os três aplicativos
+/passageiro     /index.html       200
+/passageiro/    /index.html       200
+/motorista      /motorista.html   200
+/motorista/     /motorista.html   200
+/admin          /admin.html       200
+/admin/         /admin.html       200

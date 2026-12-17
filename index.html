@@ -1,0 +1,2236 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>FRANCAR Passageiro - Corridas, Entregas e Viagens</title>
+  <link rel="manifest" href="manifest-passageiro.json" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --green: #16a34a;
+      --green-hover: #15803d;
+      --blue: #2563eb;
+      --cyan: #0891b2;
+      --red: #dc2626;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 12px;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-bottom: 32px;
+    }
+    header {
+      text-align: center;
+      padding: 4px 0 2px;
+    }
+    .logo-wrapper {
+      width: 100%;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid #334155;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      background: #181c22;
+    }
+    .logo-wrapper img {
+      width: 100%;
+      height: auto;
+      display: block;
+      object-fit: cover;
+    }
+    .city-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 6px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+    .group-origin-badge {
+      display: inline-block;
+      margin-top: 8px;
+      background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
+      color: #dbeafe;
+      border: 1px solid #60a5fa;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);
+    }
+    .pwa-banner {
+      background: #172554;
+      border: 1px solid #1d4ed8;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.82rem;
+    }
+    .pwa-banner button {
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .section-title {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .btn-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .btn-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .toggle-btn {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 6px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+      text-align: center;
+    }
+    .toggle-btn.active {
+      background: var(--accent);
+      color: #0b1120;
+      border-color: var(--accent);
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      position: relative;
+    }
+    label {
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+    .input-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    input, select {
+      width: 100%;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+    .gps-btn {
+      background: #1e3a8a;
+      color: #93c5fd;
+      border: 1px solid #2563eb;
+      border-radius: 10px;
+      padding: 10px 11px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .add-stop-btn {
+      background: transparent;
+      color: #60a5fa;
+      border: 1px dashed #3b82f6;
+      border-radius: 10px;
+      padding: 9px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .stop-item {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .remove-stop {
+      background: #7f1d1d;
+      color: #fecaca;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .suggestions {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: #1e293b;
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      margin-top: 4px;
+      max-height: 250px;
+      overflow-y: auto;
+      z-index: 999;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+      display: none;
+    }
+    .suggestion-item {
+      padding: 10px 12px;
+      border-bottom: 1px solid #334155;
+      cursor: pointer;
+    }
+    .suggestion-item:last-child { border-bottom: none; }
+    .suggestion-item:hover, .suggestion-item:active {
+      background: #334155;
+    }
+    .sug-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .sug-sub {
+      font-size: 0.75rem;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    .checkbox-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+    .checkbox-box input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+    }
+    .fare-preview-box {
+      background: linear-gradient(135deg, rgba(22, 163, 74, 0.16), rgba(15, 23, 42, 0.92));
+      border: 1px solid rgba(74, 222, 128, 0.45);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 2px;
+    }
+    .fare-preview-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+    .fare-preview-value {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: #4ade80;
+      letter-spacing: 0.3px;
+    }
+    .submit-btn {
+      background: var(--green);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      width: 100%;
+      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.35);
+      margin-top: 4px;
+    }
+    .submit-btn:active { background: var(--green-hover); }
+    .footer-link {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-decoration: underline;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    .driver-panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .badge-driver {
+      align-self: center;
+      background: #78350f;
+      color: #fde68a;
+      border: 1px solid #f59e0b;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+    .badge-group-driver {
+      align-self: center;
+      background: #1e3a8a;
+      color: #bfdbfe;
+      border: 1px solid #3b82f6;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+    .info-line {
+      font-size: 0.9rem;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+    .info-line strong { color: #f8fafc; }
+    .route-step-title {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+    .nav-btn-maps {
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 8px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+      display: block;
+    }
+    .nav-btn-waze {
+      background: var(--cyan);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 8px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+      display: block;
+    }
+    .action-btn-yellow {
+      background: var(--accent);
+      color: #0b1120;
+      border: none;
+      border-radius: 10px;
+      padding: 13px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      cursor: pointer;
+      width: 100%;
+    }
+    .action-btn-green {
+      background: var(--green);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 13px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      cursor: pointer;
+      width: 100%;
+    }
+    .action-btn-red {
+      background: var(--red);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+      width: 100%;
+    }
+    .action-btn-secondary {
+      background: var(--card-2);
+      color: #cbd5e1;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      width: 100%;
+    }
+    .queue-card {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .queue-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #fde68a;
+    }
+    .queue-price {
+      color: #4ade80;
+      font-size: 0.95rem;
+      font-weight: 900;
+    }
+    .queue-line {
+      font-size: 0.82rem;
+      color: #e2e8f0;
+      line-height: 1.35;
+    }
+    .hidden { display: none !important; }
+    .pin-tools { display:flex; gap:8px; margin-top:6px; flex-wrap:wrap; }
+    .pin-tools button { border:1px solid #475569; background:#1e293b; color:#e2e8f0; border-radius:8px; padding:8px 10px; font-weight:700; font-size:.78rem; }
+    .pin-modal { position:fixed; inset:0; z-index:9999; background:rgba(2,6,23,.94); display:none; flex-direction:column; padding:12px; gap:10px; }
+    .pin-modal.open { display:flex; }
+    #pinMap { width:100%; flex:1; min-height:260px; border-radius:12px; border:1px solid #475569; }
+    .pin-modal p { color:#e2e8f0; font-size:.88rem; line-height:1.4; }
+    .pin-actions { display:flex; gap:8px; }
+    .pin-actions button { flex:1; padding:12px; border:0; border-radius:9px; font-weight:800; }
+    #savePinBtn { background:#16a34a; color:white; } #cancelPinBtn { background:#334155; color:white; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo-wrapper">
+        <img src="218798.jpg" alt="FRANCAR Transportes - Patos de Minas - MG" />
+      </div>
+      <div class="city-sub">Atendimento Particular e Entregas • Patos de Minas - MG</div>
+      <div class="group-origin-badge" id="clientGroupBadge">👥 SOLICITAÇÃO DO GRUPO FRANCAR</div>
+    </header>
+
+    <div class="pwa-banner" id="pwaBanner">
+      <span>📲 Instale o App FRANCAR Passageiro</span>
+      <button type="button" id="btnInstall">Baixar App</button>
+    </div>
+
+    <!-- TELA DO CLIENTE (LINK PRINCIPAL) -->
+    <div id="clientView" style="display:flex; flex-direction:column; gap:12px;">
+      <div class="card">
+        <div class="section-title">1. Tipo de Atendimento</div>
+        <div class="btn-grid-3" id="serviceTypeGroup">
+          <button type="button" class="toggle-btn active" data-val="Corrida">Corrida</button>
+          <button type="button" class="toggle-btn" data-val="Entrega">Entrega</button>
+          <button type="button" class="toggle-btn" data-val="Viagem">Viagem</button>
+        </div>
+
+        <div class="btn-grid-2" id="whenGroup">
+          <button type="button" class="toggle-btn active" data-val="Agora">Agora</button>
+          <button type="button" class="toggle-btn" data-val="Agendar">Agendar</button>
+        </div>
+
+        <div id="scheduleFields" class="btn-grid-2 hidden">
+          <div class="field-group">
+            <label>Data</label>
+            <input type="date" id="schedDate" />
+          </div>
+          <div class="field-group">
+            <label>Hora</label>
+            <input type="time" id="schedTime" />
+          </div>
+        </div>
+
+        <div id="tripTypeGroup" class="btn-grid-2 hidden">
+          <button type="button" class="toggle-btn active" data-val="Somente Ida">Somente Ida</button>
+          <button type="button" class="toggle-btn" data-val="Ida e Volta">Ida e Volta</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">2. Trajeto</div>
+
+        <div class="field-group">
+          <label>Endereço de Embarque (Origem)</label>
+          <div class="input-row">
+            <input type="text" id="originInput" placeholder="Rua, número, posto, supermercado ou bairro" autocomplete="off" />
+            <button type="button" class="gps-btn" id="btnGps">📍 GPS</button>
+          </div>
+          <div class="suggestions" id="originSug"></div>
+          <div class="pin-tools"><button type="button" id="adjustOriginPin">📍 Ajustar embarque no mapa</button></div>
+        </div>
+
+        <div id="stopsContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+        <button type="button" class="add-stop-btn" id="btnAddStop">+ Adicionar Parada</button>
+
+        <div class="field-group">
+          <label>Destino Final</label>
+          <input type="text" id="destInput" placeholder="Para onde vamos?" autocomplete="off" />
+          <div class="suggestions" id="destSug"></div>
+          <div class="pin-tools"><button type="button" id="adjustDestPin">📍 Ajustar destino no mapa</button></div>
+        </div>
+
+        <label class="checkbox-box">
+          <input type="checkbox" id="priorityCheck" />
+          <span style="font-size:0.88rem; font-weight:700;">⚡ Prioridade (Embarque Rápido)</span>
+        </label>
+
+        <div id="farePreviewBox" class="fare-preview-box hidden">
+          <span class="fare-preview-label">Valor estimado da corrida:</span>
+          <span class="fare-preview-value" id="farePreviewValue">R$ 12,00</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">3. Seus Dados e Pagamento</div>
+
+        <div class="field-group">
+          <label>Seu Nome</label>
+          <input type="text" id="clientName" placeholder="Como podemos te chamar?" />
+        </div>
+
+        <div class="field-group">
+          <label>WhatsApp com DDD</label>
+          <input type="tel" id="clientPhone" placeholder="(34) 99999-9999" />
+        </div>
+
+        <div class="field-group">
+          <label>Forma de Pagamento</label>
+          <select id="paymentMethod">
+            <option value="Pix">Pix</option>
+            <option value="Dinheiro">Dinheiro</option>
+            <option value="Cartão de Débito">Cartão de Débito</option>
+            <option value="Cartão de Crédito">Cartão de Crédito</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label>Observação / Detalhes da Entrega (opcional)</label>
+          <input type="text" id="obsInput" placeholder="Ex: Portão branco, entregar na recepção." />
+        </div>
+
+        <button type="button" class="submit-btn" id="btnSendWhatsapp">Solicitar Corrida</button>
+      </div>
+    </div>
+
+      </div>
+
+  <div class="pin-modal" id="pinModal" role="dialog" aria-modal="true" aria-label="Ajustar ponto no mapa">
+    <p><strong>Confirme o local exato.</strong> Arraste o marcador ou toque no mapa para posicioná-lo na entrada correta. Depois toque em “Salvar ponto”.</p>
+    <div id="pinMap"></div>
+    <div class="pin-actions"><button type="button" id="cancelPinBtn">Cancelar</button><button type="button" id="savePinBtn">Salvar ponto</button></div>
+  </div>
+
+  <script>
+    const PATOS_PLACES = [
+      { name: "UPA 24h Patos de Minas - Jardim Peluzzo", address: "UPA 24h, Rua Peluzo, 238 - Jardim Peluzzo, Patos de Minas - MG, Brasil", lat: -18.6089289, lng: -46.5083558, verified: true, tags: "upa 24h pronto atendimento saude hospital peluzzo rua peluzo 238" },
+      { name: "Hospital Santa Casa de Misericórdia", address: "Santa Casa de Misericórdia, Avenida Marabá, 901 - Bela Vista, Patos de Minas - MG, Brasil", lat: -18.5704573, lng: -46.5058424, verified: true, tags: "santa casa hospital maternidade saude rua maraba 901 bela vista" },
+      { name: "Hospital Regional Antônio Dias (HRAD)", address: "Hospital Regional Antônio Dias (HRAD), Rua Major Gote, 1231 - Centro, Patos de Minas - MG, Brasil", lat: -18.59385, lng: -46.51436, verified: true, tags: "hrad hospital regional antonio dias saude" },
+      { name: "Hospital Nossa Senhora de Fátima", address: "Hospital Nossa Senhora de Fátima, Rua Padre Caldeira, 386 - Centro, Patos de Minas - MG, Brasil", lat: -18.58727, lng: -46.51258, verified: true, tags: "hospital nossa senhora fatima saude" },
+      { name: "Hospital São Lucas", address: "Endereço pendente de confirmação - Patos de Minas - MG", lat: null, lng: null, disabled: true, tags: "hospital sao lucas saude" },
+      { name: "Hospital Vera Cruz", address: "Hospital Vera Cruz, Rua Doutor Marcolino, 1000 - Centro, Patos de Minas - MG, Brasil", lat: -18.60051, lng: -46.51667, verified: true, tags: "hospital vera cruz saude" },
+      { name: "Unimed Patos de Minas - Pronto Atendimento", address: "Rua Major Gote, 1150 - Centro, Patos de Minas", lat: -18.58395, lng: -46.51855, tags: "unimed hospital clinica saude" },
+      { name: "Centro Clínico Unipam (Campus III)", address: "Centro Clínico Unipam - Avenida Marabá, s/n - Alto dos Caiçaras, Patos de Minas - MG, Brasil", lat: null, lng: null, disabled: true, tags: "centro clinico unipam campus iii clinica saude avenida maraba" },
+      { name: "Hemominas Patos de Minas", address: "Rua Major Gote, 1255 - Centro, Patos de Minas", lat: -18.594153, lng: -46.514836, verified: true, tags: "hemominas sangue saude" },
+      { name: "Atacadão Patos de Minas", address: "Avenida Marabá, 621 - Bela Vista, Patos de Minas - MG, Brasil", lat: null, lng: null, geocode: true, tags: "atacadao supermercado mercado atacado compras maraba" },
+      { name: "Mart Minas Atacado e Varejo", address: "Avenida Marabá, 4587 - Bela Vista, Patos de Minas - MG, Brasil", lat: null, lng: null, geocode: true, tags: "mart minas martminas atacadao supermercado mercado compras maraba" },
+      { name: "Supermercados BH (Av. Fátima Porto)", address: "Av. Fátima Porto, 1450 - Centro / Vila Garcia, Patos de Minas - MG", lat: -18.58422, lng: -46.51482, tags: "supermercado bh supermercados bh mercado compras fatima porto" },
+      { name: "Supermercados BH (Av. Marabá)", address: "Avenida Marabá, 1343 - Bela Vista, Patos de Minas - MG, Brasil", lat: null, lng: null, geocode: true, tags: "supermercado bh supermercados bh mercado compras maraba" },
+      { name: "Supermercados BH (Sobradinho)", address: "Av. Padre Almir Neves de Medeiros, 1100 - Sobradinho, Patos de Minas - MG", lat: -18.59180, lng: -46.52450, tags: "supermercado bh supermercados bh mercado compras sobradinho padre almir" },
+      { name: "Supermercado Bernardão (Centro)", address: "Rua Major Gote, 2345 - Centro, Patos de Minas - MG, Brasil", lat: null, lng: null, geocode: true, tags: "supermercado bernardao mercado compras centro major gote" },
+      { name: "Supermercado Bernardão (Av. JK)", address: "Av. Juscelino Kubitschek, 1200 - Jardim Peluzzo, Patos de Minas - MG", lat: -18.59552, lng: -46.50852, tags: "supermercado bernardao mercado compras jk peluzzo ipanema" },
+      { name: "Supermercado Bernardão (Caiçaras / Major Gote)", address: "Rua Major Gote, 1300 - Caiçaras, Patos de Minas - MG", lat: -18.57420, lng: -46.52180, tags: "supermercado bernardao mercado compras caicaras major gote" },
+      { name: "Supermercado Bernardão (Vila Garcia / Fátima Porto)", address: "Av. Fátima Porto, 2100 - Vila Garcia, Patos de Minas - MG", lat: -18.58790, lng: -46.51120, tags: "supermercado bernardao mercado compras vila garcia fatima porto" },
+      { name: "Supermercado Bernardão (Sebastião Amorim)", address: "Av. Brasil / Sebastião Amorim, Patos de Minas - MG", lat: -18.59850, lng: -46.51890, tags: "supermercado bernardao mercado compras sebastiao amorim" },
+      { name: "Supermercado Ideal (Av. Fátima Porto)", address: "Av. Fátima Porto, 1450 - Centro, Patos de Minas - MG", lat: -18.58422, lng: -46.51482, tags: "supermercado ideal mercado fatima porto" },
+      { name: "Mercado Municipal de Patos de Minas", address: "Rua Olegário Maciel - Centro, Patos de Minas - MG", lat: -18.58190, lng: -46.51980, tags: "mercado municipal centro" },
+      { name: "Posto Presidente (Centro / Getúlio Vargas)", address: "Av. Getúlio Vargas - Centro, Patos de Minas - MG", lat: -18.58040, lng: -46.51680, tags: "posto gasolina combustivel etanol diesel ipiranga br shell centro" },
+      { name: "Posto Patão (Av. JK)", address: "Av. Juscelino Kubitschek - Jardim Peluzzo / Ipanema, Patos de Minas - MG", lat: -18.59780, lng: -46.50720, tags: "posto patao gasolina combustivel etanol diesel jk ipanema" },
+      { name: "Posto Marabá (Av. Marabá)", address: "Av. Marabá - Bela Vista, Patos de Minas - MG", lat: -18.57120, lng: -46.50980, tags: "posto maraba gasolina combustivel etanol diesel" },
+      { name: "Posto Trevo (BR-365 / Av. JK)", address: "Trevo da BR-365 com Av. JK - Patos de Minas - MG", lat: -18.60480, lng: -46.50250, tags: "posto trevo gasolina combustivel etanol diesel br 365 jk" },
+      { name: "Posto Major Gote (Caiçaras)", address: "Rua Major Gote - Caiçaras, Patos de Minas - MG", lat: -18.57380, lng: -46.52210, tags: "posto gasolina combustivel etanol diesel major gote caicaras" },
+      { name: "Posto Fátima Porto", address: "Av. Fátima Porto - Centro / Vila Garcia, Patos de Minas - MG", lat: -18.58520, lng: -46.51380, tags: "posto gasolina combustivel etanol diesel fatima porto" },
+      { name: "Posto Padre Almir (Sobradinho)", address: "Av. Padre Almir Neves de Medeiros - Sobradinho, Patos de Minas - MG", lat: -18.59280, lng: -46.52510, tags: "posto gasolina combustivel etanol diesel padre almir sobradinho" },
+      { name: "Posto Piauí (Lagoa Grande / Rodoviária)", address: "Av. Piauí - Lagoa Grande, Patos de Minas - MG", lat: -18.58540, lng: -46.52340, tags: "posto gasolina combustivel etanol diesel piaui lagoa grande rodoviaria" },
+      { name: "Terminal Rodoviário de Patos de Minas", address: "Terminal Rodoviário de Patos de Minas, Avenida Piauí, 919 - Cristo Redentor, Patos de Minas - MG, Brasil", lat: -18.60428, lng: -46.52015, verified: true, tags: "rodoviaria terminal onibus viagem" },
+      { name: "Aeroporto Municipal Pedro Pereira dos Santos", address: "Rodovia BR-354, Km 174 - Patos de Minas", lat: -18.67285, lng: -46.49115, tags: "aeroporto aviao viagem" },
+      { name: "Terminal Urbano Central", address: "Av. Getúlio Vargas - Centro, Patos de Minas", lat: -18.58015, lng: -46.51655, tags: "terminal urbano onibus centro" },
+      { name: "Prefeitura Municipal de Patos de Minas", address: "Prefeitura Municipal, Rua Dr. José Olympio de Mello, 151 - Eldorado, Patos de Minas - MG, Brasil", lat: null, lng: null, geocode: true, tags: "prefeitura municipal eldorado" },
+      { name: "Fórum Olympio Borges", address: "Fórum Olympio Borges, Avenida Padre Almir Neves de Medeiros, 1600 - Guanabara, Patos de Minas - MG, Brasil", lat: null, lng: null, geocode: true, tags: "forum justica tribunal guanabara" },
+      { name: "Câmara Municipal de Patos de Minas", address: "Rua José de Santana, 470 - Centro, Patos de Minas", lat: -18.58052, lng: -46.51782, tags: "camara municipal vereadores centro" },
+      { name: "UAI / Poupatempo Patos de Minas", address: "UAI Patos de Minas, Avenida José de Santana, 1307 - Centro, Patos de Minas - MG, Brasil", lat: null, lng: null, geocode: true, tags: "uai poupatempo identidade documentos" },
+      { name: "Receita Federal", address: "Rua Major Gote, 1450 - Centro, Patos de Minas", lat: -18.58110, lng: -46.51910, tags: "receita federal cpf impostos" },
+      { name: "Agência do INSS", address: "Rua Teófilo Otoni, 430 - Centro, Patos de Minas", lat: -18.58290, lng: -46.52110, tags: "inss previdencia social" },
+      { name: "15º Batalhão da Polícia Militar (PMMG)", address: "15º Batalhão da Polícia Militar, Avenida Comandante Vicente Torres, 450 - Jardim Céu Azul, Patos de Minas - MG, Brasil", lat: -18.57380, lng: -46.52650, tags: "policia militar batalhao 15 bpm" },
+      { name: "Delegacia de Polícia Civil", address: "Rua Doutor Marcolino, 820 - Centro, Patos de Minas", lat: -18.58310, lng: -46.52190, tags: "delegacia policia civil" },
+      { name: "Corpo de Bombeiros (12º BBM)", address: "12º Batalhão do Corpo de Bombeiros, Avenida Professor Aristides Memória, 319 - Jardim Paulistano, Patos de Minas - MG, Brasil", lat: -18.57820, lng: -46.52480, tags: "bombeiros emergencia" },
+      { name: "Correios - Agência Central", address: "Rua Major Gote, 1380 - Centro, Patos de Minas", lat: -18.58185, lng: -46.51895, tags: "correios encomenda" },
+      { name: "UNIPAM - Centro Universitário de Patos de Minas", address: "UNIPAM - Campus I, Rua Major Gote, 808 - Caiçaras, Patos de Minas - MG, Brasil", lat: -18.57452, lng: -46.51369, verified: true, tags: "unipam faculdade universidade campus i major gote 808 caicaras" },
+      { name: "UFU - Campus Patos de Minas (Pavilhão)", address: "Av. Getúlio Vargas, 230 - Centro, Patos de Minas", lat: -18.57852, lng: -46.51522, tags: "ufu universidade federal" },
+      { name: "UFU - Campus Patos de Minas (Unitri / Macaba)", address: "Rodovia BR-365, Km 413 - Patos de Minas", lat: -18.61850, lng: -46.48920, tags: "ufu campus br 365" },
+      { name: "UNIMG - Faculdade", address: "Avenida Juscelino Kubitscheck de Oliveira, 1220 - Cidade Nova, Patos de Minas - MG, Brasil", lat: null, lng: null, geocode: true, tags: "unimg faculdade" },
+      { name: "Colégio Leonardo da Vinci", address: "Av. Getúlio Vargas, 680 - Centro, Patos de Minas", lat: -18.58152, lng: -46.51582, tags: "colegio escola leonardo da vinci" },
+      { name: "Colégio Marista Patos de Minas", address: "Colégio Marista, Rua Major Gote, 16 - Aurélio Caixeta, Patos de Minas - MG, Brasil", lat: -18.580888, lng: -46.514198, verified: true, tags: "colegio escola marista" },
+      { name: "Colégio Nossa Senhora das Graças", address: "Colégio Nossa Senhora das Graças, Praça Dom Eduardo, 202 - Centro, Patos de Minas - MG, Brasil", lat: null, lng: null, geocode: true, tags: "colegio escola nossa senhora das gracas" },
+      { name: "Escola Estadual Marcolino de Barros", address: "Escola Estadual Marcolino de Barros, Avenida Getúlio Vargas, 367 - Centro, Patos de Minas - MG, Brasil", lat: null, lng: null, geocode: true, tags: "escola marcolino de barros" },
+      { name: "Escola Estadual Professor Antônio Dias Maciel (Escola Normal)", address: "Escola Normal, Avenida Getúlio Vargas, 45 - Centro, Patos de Minas - MG, Brasil", lat: null, lng: null, geocode: true, tags: "escola normal antonio dias maciel" },
+      { name: "SENAI / SESI Patos de Minas", address: "Av. Marabá, 1600 - Bela Vista, Patos de Minas", lat: -18.57180, lng: -46.51120, tags: "senai sesi escola curso" },
+      { name: "Parque do Mocambo", address: "Rua Cristino Vida, s/n - Jardim Paraíso, Patos de Minas - MG, Brasil", lat: null, lng: null, geocode: true, tags: "parque mocambo turismo lazer" },
+      { name: "Lagoa Grande (Orla)", address: "Av. Piauí - Lagoa Grande, Patos de Minas", lat: -18.58722, lng: -46.52452, tags: "lagoa grande orla caminhada turismo" },
+      { name: "Parque de Exposições Sebastião Alves do Nascimento", address: "Parque de Exposições Sebastião Alves do Nascimento, Rua Major Gote, 1158 - Alto dos Caiçaras, Patos de Minas - MG, Brasil", lat: -18.568466, lng: -46.51394, verified: true, tags: "parque exposicoes fenamilho festa" },
+      { name: "Pátio Central Shopping", address: "Pátio Central Shopping, Praça Alexina Cândida Conceição, 05 - Centro, Patos de Minas - MG, Brasil", lat: -18.585749, lng: -46.514053, verified: true, tags: "shopping patio central cinema lojas praça alexina cândida conceição" },
+      { name: "Praça Champagnat / Catedral de Santo Antônio", address: "Av. Getúlio Vargas - Centro, Patos de Minas", lat: -18.57922, lng: -46.51832, tags: "praca champagnat catedral igreja centro" },
+      { name: "Praça do Coreto / Praça Antônio Dias", address: "Av. Getúlio Vargas - Centro, Patos de Minas", lat: -18.58120, lng: -46.51720, tags: "praca coreto antonio dias centro" },
+      { name: "Memorial do Milho", address: "Av. Getúlio Vargas - Centro, Patos de Minas", lat: -18.58080, lng: -46.51740, tags: "memorial milho turismo" },
+      { name: "Estádio Bernardo Rubinger de Queiroz (Mamoré)", address: "Av. JK - Jardim Peluzzo / Ipanema, Patos de Minas", lat: -18.60420, lng: -46.50480, tags: "estadio mamore futebol" },
+      { name: "Estádio Zama Maciel (URT)", address: "Av. Brasil - Centro, Patos de Minas", lat: -18.57580, lng: -46.51620, tags: "estadio urt futebol" },
+      { name: "Fettuccine Bistrô", address: "Rua José de Santana / Próximo Colégio Leonardo da Vinci - Centro", lat: -18.58165, lng: -46.51610, tags: "fettuccine bistro restaurante jantar" },
+      { name: "Galpão Beer / Região de Bares Av. Piauí", address: "Av. Piauí - Lagoa Grande, Patos de Minas", lat: -18.58650, lng: -46.52410, tags: "bar cerveja lagoa grande" },
+      { name: "Bares da Orla da Lagoa Grande", address: "Av. Piauí - Lagoa Grande, Patos de Minas", lat: -18.58780, lng: -46.52480, tags: "bar restaurante lagoa grande" },
+      { name: "Bares da Av. Getúlio Vargas", address: "Av. Getúlio Vargas - Centro, Patos de Minas", lat: -18.58220, lng: -46.51610, tags: "bar restaurante getulio vargas" },
+      { name: "Deck Bar / Espetinhos Av. Fátima Porto", address: "Av. Fátima Porto - Centro, Patos de Minas", lat: -18.58550, lng: -46.51450, tags: "bar espetinho fatima porto" },
+      { name: "Churrascaria Boi na Brasa / Av. JK", address: "Av. Juscelino Kubitschek - Patos de Minas", lat: -18.59620, lng: -46.50820, tags: "churrascaria restaurante jk" },
+      { name: "Ipanema, Patos de Minas", address: "Bairro Ipanema, Patos de Minas - MG", lat: -18.60252, lng: -46.50782, tags: "bairro ipanema residencial" },
+      { name: "Jardim Peluzzo, Patos de Minas", address: "Bairro Jardim Peluzzo, Patos de Minas - MG", lat: -18.59820, lng: -46.50650, tags: "bairro jardim peluzzo" },
+      { name: "Centro, Patos de Minas", address: "Centro, Patos de Minas - MG", lat: -18.58020, lng: -46.51820, tags: "bairro centro" },
+      { name: "Caiçaras, Patos de Minas", address: "Bairro Caiçaras, Patos de Minas - MG", lat: -18.57450, lng: -46.52220, tags: "bairro caicaras" },
+      { name: "Sobradinho, Patos de Minas", address: "Bairro Sobradinho, Patos de Minas - MG", lat: -18.59350, lng: -46.52550, tags: "bairro sobradinho" },
+      { name: "Sebastião Amorim, Patos de Minas", address: "Bairro Sebastião Amorim, Patos de Minas - MG", lat: -18.59980, lng: -46.51950, tags: "bairro sebastiao amorim" },
+      { name: "Novo Horizonte, Patos de Minas", address: "Bairro Novo Horizonte, Patos de Minas - MG", lat: -18.60550, lng: -46.51620, tags: "bairro novo horizonte" },
+      { name: "Vila Garcia, Patos de Minas", address: "Bairro Vila Garcia, Patos de Minas - MG", lat: -18.58480, lng: -46.51220, tags: "bairro vila garcia" },
+      { name: "Eldorado, Patos de Minas", address: "Bairro Eldorado, Patos de Minas - MG", lat: -18.59050, lng: -46.51250, tags: "bairro eldorado" },
+      { name: "Bela Vista, Patos de Minas", address: "Bairro Bela Vista, Patos de Minas - MG", lat: -18.57150, lng: -46.50950, tags: "bairro bela vista" },
+      { name: "Alto da Serra, Patos de Minas", address: "Bairro Alto da Serra, Patos de Minas - MG", lat: -18.56750, lng: -46.51650, tags: "bairro alto da serra" },
+      { name: "Jardim Paulistano, Patos de Minas", address: "Bairro Jardim Paulistano, Patos de Minas - MG", lat: -18.59420, lng: -46.51750, tags: "bairro jardim paulistano" },
+      { name: "Residencial Gramado, Patos de Minas", address: "Bairro Residencial Gramado, Patos de Minas - MG", lat: -18.59750, lng: -46.51420, tags: "bairro residencial gramado" },
+      { name: "Cristo Redentor, Patos de Minas", address: "Bairro Cristo Redentor, Patos de Minas - MG", lat: -18.57320, lng: -46.52720, tags: "bairro cristo redentor" },
+      { name: "Lagoinha, Patos de Minas", address: "Bairro Lagoinha, Patos de Minas - MG", lat: -18.58850, lng: -46.52750, tags: "bairro lagoinha" },
+      { name: "Aurélio Caixeta, Patos de Minas", address: "Bairro Aurélio Caixeta, Patos de Minas - MG", lat: -18.58720, lng: -46.51050, tags: "bairro aurelio caixeta" },
+      { name: "Coração Eucarístico, Patos de Minas", address: "Bairro Coração Eucarístico, Patos de Minas - MG", lat: -18.56920, lng: -46.52050, tags: "bairro coracao eucaristico" },
+      { name: "Alvorada, Patos de Minas", address: "Bairro Alvorada, Patos de Minas - MG", lat: -18.56550, lng: -46.51350, tags: "bairro alvorada" },
+      { name: "Nossa Senhora Aparecida, Patos de Minas", address: "Bairro Nossa Senhora Aparecida, Patos de Minas - MG", lat: -18.58250, lng: -46.50850, tags: "bairro nossa senhora aparecida" },
+      { name: "Caramuru, Patos de Minas", address: "Bairro Caramuru, Patos de Minas - MG", lat: -18.58650, lng: -46.51980, tags: "bairro caramuru" },
+      { name: "Brasília, Patos de Minas", address: "Bairro Brasília, Patos de Minas - MG", lat: -18.57750, lng: -46.51150, tags: "bairro brasilia" },
+      { name: "Guanabara, Patos de Minas", address: "Bairro Guanabara, Patos de Minas - MG", lat: -18.57450, lng: -46.51350, tags: "bairro guanabara" },
+      { name: "Jardim Esperança, Patos de Minas", address: "Bairro Jardim Esperança, Patos de Minas - MG", lat: -18.56250, lng: -46.50850, tags: "bairro jardim esperanca" },
+      { name: "Copacabana, Patos de Minas", address: "Bairro Copacabana, Patos de Minas - MG", lat: -18.59650, lng: -46.52350, tags: "bairro copacabana" },
+      { name: "Panorâmico, Patos de Minas", address: "Bairro Panorâmico, Patos de Minas - MG", lat: -18.60150, lng: -46.51250, tags: "bairro panoramico" },
+      { name: "Quebec, Patos de Minas", address: "Bairro Quebec, Patos de Minas - MG", lat: -18.60650, lng: -46.50450, tags: "bairro quebec" }
+    ];
+
+    const DRIVER_WHATSAPP = "5534999194402";
+
+    const URL_PARAMS = new URLSearchParams(window.location.search);
+    const APP_MODE = (URL_PARAMS.get("modo") || "passageiro").toLowerCase();
+
+    function applyPageMode() {
+      const clientView = document.getElementById("clientView");
+      const adminPanel = document.getElementById("adminAccessPanel");
+      const driverPanel = document.getElementById("driverAccessPanel");
+      const badge = document.getElementById("clientGroupBadge");
+
+      if (APP_MODE === "admin") {
+        if (clientView) clientView.classList.add("hidden");
+        if (driverPanel) driverPanel.classList.add("hidden");
+        if (adminPanel) adminPanel.classList.remove("hidden");
+        if (badge) badge.textContent = "🔐 ADMINISTRAÇÃO FRANCAR";
+      } else if (APP_MODE === "motorista") {
+        if (clientView) clientView.classList.add("hidden");
+        if (adminPanel) adminPanel.classList.add("hidden");
+        if (driverPanel) driverPanel.classList.remove("hidden");
+        if (badge) badge.textContent = "🚖 CENTRAL DO MOTORISTA";
+      } else {
+        if (clientView) clientView.classList.remove("hidden");
+        if (adminPanel) adminPanel.classList.add("hidden");
+        if (driverPanel) driverPanel.classList.add("hidden");
+        if (badge) badge.textContent = "👥 SOLICITAÇÃO DE CORRIDA FRANCAR";
+      }
+    }
+
+    let state = {
+      serviceType: "Corrida",
+      when: "Agora",
+      tripType: "Somente Ida",
+      origin: { text: "", lat: null, lng: null },
+      dest: { text: "", lat: null, lng: null },
+      stops: [],
+      currentPrice: 12.00
+    };
+
+    function norm(str) {
+      return (str || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function expandStreetQuery(raw) {
+      let s = String(raw || "").trim();
+      s = s.replace(/^(r\.|r)\s+/i, "Rua ");
+      s = s.replace(/^(av\.|av)\s+/i, "Avenida ");
+      s = s.replace(/^(pc\.|pç\.|pc|pç|praca)\s+/i, "Praça ");
+      s = s.replace(/^(rod\.|rod)\s+/i, "Rodovia ");
+      s = s.replace(/^(al\.|al)\s+/i, "Alameda ");
+      s = s.replace(/^(tv\.|tv|trav\.|trav)\s+/i, "Travessa ");
+      s = s.replace(/\bdr\.?\s+/gi, "Doutor ");
+      s = s.replace(/\bdra\.?\s+/gi, "Doutora ");
+      s = s.replace(/\bprof\.?\s+/gi, "Professor ");
+      s = s.replace(/\bver\.?\s+/gi, "Vereador ");
+      s = s.replace(/\bcel\.?\s+/gi, "Coronel ");
+      s = s.replace(/\bpres\.?\s+/gi, "Presidente ");
+      s = s.replace(/\bpe\.?\s+/gi, "Padre ");
+      s = s.replace(/\bsta\.?\s+/gi, "Santa ");
+      s = s.replace(/\bsto\.?\s+/gi, "Santo ");
+      return s.replace(/\s+/g, " ").trim();
+    }
+
+    function extractHouseNumber(raw) {
+      const m = String(raw || "").match(/(?:,|\s+n[º°o.]?\s*|\s+)(\d{1,5}[a-zA-Z]?)\s*$/);
+      return m ? m[1] : "";
+    }
+
+    let pinMap = null, pinMarker = null, pinTarget = null, pinCurrent = null, pinStopIndex = -1;
+    let lastRoadRouteKey = "";
+    let lastRoadKm = null;
+    let roadRouteTimer = null;
+
+    async function fetchRoadDistanceKm(points) {
+      if (!Array.isArray(points) || points.length < 2) return null;
+      if (points.some(p => !Number.isFinite(Number(p.lat)) || !Number.isFinite(Number(p.lng)))) return null;
+      const coordsStr = points.map(p => `${Number(p.lng)},${Number(p.lat)}`).join(";");
+      const key = coordsStr;
+      if (key === lastRoadRouteKey && Number.isFinite(lastRoadKm)) return lastRoadKm;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      try {
+        const url = `https://router.project-osrm.org/route/v1/driving/${coordsStr}?overview=false&steps=false`;
+        const res = await fetch(url, { signal: controller.signal });
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (data?.code === "Ok" && Array.isArray(data.routes) && Number.isFinite(data.routes[0]?.distance)) {
+          const km = data.routes[0].distance / 1000;
+          lastRoadRouteKey = key;
+          lastRoadKm = km;
+          return km;
+        }
+      } catch (e) {
+      } finally {
+        clearTimeout(timer);
+      }
+      return null;
+    }
+
+    function syncRoadFarePreview() {
+      clearTimeout(roadRouteTimer);
+      roadRouteTimer = setTimeout(async () => {
+        const box = document.getElementById("farePreviewBox");
+        const valEl = document.getElementById("farePreviewValue");
+        if (!box || box.classList.contains("hidden")) return;
+        const pts = [];
+        if (Number.isFinite(state.origin.lat) && Number.isFinite(state.origin.lng)) pts.push(state.origin);
+        state.stops.forEach(s => { if (Number.isFinite(s.lat) && Number.isFinite(s.lng)) pts.push(s); });
+        if (Number.isFinite(state.dest.lat) && Number.isFinite(state.dest.lng)) pts.push(state.dest);
+        if (pts.length < 2) { valEl.textContent = "Selecione endereços para calcular a rota"; return; }
+        const requestedKey = pts.map(p => `${p.lng},${p.lat}`).join(";");
+        valEl.textContent = "Calculando valor…";
+        state.roadKmOverride = null;
+        const roadKm = await fetchRoadDistanceKm(pts);
+        const currentPts = [];
+        if (Number.isFinite(state.origin.lat) && Number.isFinite(state.origin.lng)) currentPts.push(state.origin);
+        state.stops.forEach(s => { if (Number.isFinite(s.lat) && Number.isFinite(s.lng)) currentPts.push(s); });
+        if (Number.isFinite(state.dest.lat) && Number.isFinite(state.dest.lng)) currentPts.push(state.dest);
+        const currentKey = currentPts.map(p => `${p.lng},${p.lat}`).join(";");
+        if (requestedKey !== currentKey) return;
+        if (roadKm == null) {
+          valEl.textContent = "Não foi possível confirmar a rota. Tente novamente.";
+          return;
+        }
+        state.roadKmOverride = roadKm;
+        box.classList.remove("hidden");
+        valEl.textContent = `R$ ${computeRidePrice().toFixed(2).replace(".", ",")}`;
+      }, 350);
+    }
+
+    function isPeakOrWeekend() {
+      let dt = new Date();
+      if (state.when === "Agendar") {
+        const dVal = document.getElementById("schedDate").value;
+        const tVal = document.getElementById("schedTime").value;
+        if (dVal && tVal) {
+          dt = new Date(`${dVal}T${tVal}:00`);
+        }
+      }
+      const day = dt.getDay();
+      if (day === 0 || day === 6) return true;
+      const mins = dt.getHours() * 60 + dt.getMinutes();
+      const inMorning = mins >= (6 * 60) && mins <= (7 * 60 + 30);
+      const inLunch = mins >= (11 * 60 + 30) && mins <= (13 * 60 + 30);
+      const inEvening = mins >= (17 * 60) && mins <= (19 * 60);
+      return inMorning || inLunch || inEvening;
+    }
+
+    function updateClientFarePreview() {
+      const box = document.getElementById("farePreviewBox");
+      const valEl = document.getElementById("farePreviewValue");
+      const originTxt = document.getElementById("originInput").value.trim();
+      const destTxt = document.getElementById("destInput").value.trim();
+
+      if (!originTxt || !destTxt) {
+        box.classList.add("hidden");
+        return;
+      }
+
+      const allPointsSelected = Number.isFinite(state.origin.lat) && Number.isFinite(state.origin.lng) &&
+        Number.isFinite(state.dest.lat) && Number.isFinite(state.dest.lng) &&
+        state.stops.every(s => s.text.trim().length > 0 && Number.isFinite(s.lat) && Number.isFinite(s.lng));
+      if (!allPointsSelected) {
+        valEl.textContent = "Selecione embarque, destino e paradas nas sugestões.";
+        box.classList.remove("hidden");
+        return;
+      }
+
+      valEl.textContent = "Calculando valor…";
+      box.classList.remove("hidden");
+      syncRoadFarePreview();
+    }
+
+    function computeRidePrice() {
+      const peak = isPeakOrWeekend();
+      const baseFare = peak ? 15.00 : 12.00;
+      const minFare = peak ? 15.00 : 12.00;
+      const perKm = 2.00;
+
+      const points = [];
+      if (state.origin.lat && state.origin.lng) points.push(state.origin);
+      state.stops.forEach(s => {
+        if (s.lat && s.lng) points.push(s);
+      });
+      if (state.dest.lat && state.dest.lng) points.push(state.dest);
+
+      const currentKey = points.map(p => `${p.lng},${p.lat}`).join(";");
+      const totalKm = (points.length >= 2 && state.roadKmOverride != null && currentKey === lastRoadRouteKey)
+        ? state.roadKmOverride : null;
+
+      let price = minFare;
+      if (totalKm != null) {
+        const extraKm = Math.max(0, totalKm - 3);
+        if (peak) {
+          price = 15.00 + (extraKm * perKm);
+        } else {
+          price = 12.00 + (extraKm * perKm);
+        }
+      }
+
+      price += state.stops.length * 1.50;
+
+      if (document.getElementById("priorityCheck").checked) {
+        price += 3.00;
+      }
+
+      if (state.serviceType === "Viagem") {
+        price *= (state.tripType === "Ida e Volta") ? 1.60 : 1.25;
+      }
+
+      state.currentPrice = Math.max(minFare, price);
+      return state.currentPrice;
+    }
+
+    const PATOS_SEARCH_ALIASES = [
+      { terms: ["terra nova", "condominio terra nova", "terra nova patos"], query: "Condomínio Terra Nova, Avenida Marabá, 4211, Patos de Minas, Minas Gerais, Brasil" },
+      { terms: ["moradas", "condominio moradas", "moradas patos"], query: "Condomínio Moradas, Avenida Marabá, 4377, Patos de Minas, Minas Gerais, Brasil" },
+      { terms: ["villagio", "condominio villagio", "villagio patos"], query: "Condomínio Villagio, Avenida Marabá, Patos de Minas, Minas Gerais, Brasil" },
+      { terms: ["aspen", "condominio aspen", "residencial aspen"], query: "Condomínio Aspen, Avenida Padre Almir Neves de Medeiros, 1213, Patos de Minas, Minas Gerais, Brasil" },
+      { terms: ["morada das palmeiras", "portal morada das palmeiras"], query: "Condomínio Portal Morada das Palmeiras, Avenida Vereador José Caixeta Magalhães, 174, Patos de Minas, Minas Gerais, Brasil" },
+      { terms: ["posto", "posto de gasolina", "gasolina", "combustivel", "etanol", "abastecer"], query: "Posto de Combustível, Patos de Minas, Minas Gerais, Brasil" },
+      { terms: ["supermercado bh", "supermercados bh", "mercado bh", "bh"], query: "Supermercados BH, Patos de Minas, Minas Gerais, Brasil" },
+      { terms: ["atacadao", "atacadao patos"], query: "Atacadão, Avenida Marabá, Patos de Minas, Minas Gerais, Brasil" },
+      { terms: ["mart minas", "martminas"], query: "Mart Minas, Avenida Marabá, Patos de Minas, Minas Gerais, Brasil" },
+      { terms: ["bernardao", "supermercado bernardao"], query: "Supermercado Bernardão, Patos de Minas, Minas Gerais, Brasil" }
+    ];
+
+    function withinBrazilBounds(lat, lng) {
+      return Number.isFinite(lat) && Number.isFinite(lng) &&
+        lng >= -74.5 && lng <= -32.0 && lat >= -34.0 && lat <= 5.5;
+    }
+
+    function withinAllowedBounds(lat, lng) {
+      if (state.serviceType === "Viagem") {
+        return withinBrazilBounds(lat, lng);
+      }
+      return Number.isFinite(lat) && Number.isFinite(lng) &&
+        lng >= -46.62 && lng <= -46.42 && lat >= -18.70 && lat <= -18.50;
+    }
+
+    function toGeoItems(features, source, typedNumber = "") {
+      return (features || []).map(f => {
+        const props = f.properties || {};
+        const coords = f.geometry?.coordinates || [];
+        const lng = Number(coords[0]), lat = Number(coords[1]);
+        if (!withinAllowedBounds(lat, lng)) return null;
+        const baseStreet = props.street || props.name || props.locality || props.district || props.city || "Local encontrado";
+        const returnedNum = props.housenumber ? String(props.housenumber) : "";
+        const numberConfirmed = !typedNumber || norm(returnedNum) === norm(typedNumber);
+        const district = props.district || props.suburb || props.neighbourhood || props.locality || "";
+        const city = props.city || props.town || props.village || props.municipality || "Patos de Minas";
+        const uf = props.state || "MG";
+        const displayName = `${baseStreet}${returnedNum ? `, ${returnedNum}` : ""}`;
+        const address = `${displayName}${district && norm(district) !== norm(baseStreet) ? ` - ${district}` : ""}, ${city} - ${uf}`;
+        return { name: displayName, address, lat, lng, source, numberConfirmed, typedNumber, returnedNum };
+      }).filter(Boolean);
+    }
+
+    function toNominatimItems(rows, typedNumber = "") {
+      return (rows || []).map(row => {
+        const a = row.address || {};
+        const lat = Number(row.lat), lng = Number(row.lon);
+        if (!withinAllowedBounds(lat, lng)) return null;
+        const road = a.road || a.pedestrian || a.footway || a.residential || a.name || row.name || "Endereço encontrado";
+        const returnedNum = a.house_number ? String(a.house_number) : "";
+        const numberConfirmed = !typedNumber || norm(returnedNum) === norm(typedNumber);
+        const district = a.suburb || a.neighbourhood || a.quarter || "";
+        const city = a.city || a.town || a.village || a.municipality || "Patos de Minas";
+        const uf = a.state || "MG";
+        const name = `${road}${returnedNum ? `, ${returnedNum}` : ""}`;
+        const address = `${name}${district ? ` - ${district}` : ""}, ${city} - ${uf}`;
+        return { name, address, lat, lng, source: "Busca principal • OpenStreetMap", numberConfirmed, typedNumber, returnedNum };
+      }).filter(Boolean);
+    }
+
+    async function fetchNominatim(queryStr, signal) {
+      const isTrip = state.serviceType === "Viagem";
+      const boundsParam = isTrip ? "" : "&viewbox=-46.62,-18.50,-46.42,-18.70&bounded=1";
+      const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&countrycodes=br&limit=20${boundsParam}&q=${encodeURIComponent(queryStr)}`;
+      const res = await fetch(url, { signal, headers: { "Accept-Language": "pt-BR" } });
+      if (!res.ok) throw new Error(`Busca principal respondeu ${res.status}`);
+      return res.json();
+    }
+
+    async function fetchPhoton(queryStr, signal) {
+      const isTrip = state.serviceType === "Viagem";
+      const boundsParam = isTrip ? "" : "&lat=-18.58&lon=-46.52&bbox=-46.62,-18.70,-46.42,-18.50";
+      const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(queryStr)}&limit=25&lang=pt${boundsParam}`;
+      const res = await fetch(url, { signal });
+      if (!res.ok) throw new Error(`Busca alternativa respondeu ${res.status}`);
+      const data = await res.json();
+      return toGeoItems(data.features, "Busca alternativa • Photon", "");
+    }
+
+    function scoreSuggestion(item, qNorm) {
+      const titleNorm = norm(item.name);
+      const addrNorm = norm(item.address);
+      if (titleNorm === qNorm) return 100;
+      if (titleNorm.startsWith(qNorm)) return 80;
+      if (titleNorm.includes(qNorm)) return 60;
+      if (addrNorm.includes(qNorm)) return 40;
+      return 10;
+    }
+
+    function setupAutocomplete(inputEl, sugEl, onSelect) {
+      let searchTimer = null;
+      let searchController = null;
+
+      inputEl.addEventListener("input", () => {
+        const raw = inputEl.value.trim();
+        onSelect({ text: raw, lat: null, lng: null, addr: "" });
+        clearTimeout(searchTimer);
+        if (searchController) searchController.abort();
+
+        if (raw.length < 2) { sugEl.style.display = "none"; return; }
+
+        const expandedRaw = expandStreetQuery(raw);
+        const typedNumber = extractHouseNumber(expandedRaw);
+        const q = norm(expandedRaw);
+        const tokens = q.split(/\s+/).filter(t => t.length > 0 && !/^\d+$/.test(t));
+
+        const localMatches = PATOS_PLACES.filter(p => {
+          if (p.disabled) return false;
+          const nName = norm(p.name);
+          const nAddr = norm(p.address);
+          const nTags = norm(p.tags);
+          const localNumber = (String(p.address).match(/,\s*(\d{1,5})\s*-/) || [])[1] || "";
+          if (typedNumber && norm(localNumber) !== norm(typedNumber)) return false;
+          if (nName.includes(q) || nAddr.includes(q) || nTags.includes(q)) return true;
+          const usefulTokens = tokens.filter(t => !["rua", "avenida", "patos", "de", "minas", "mg", "brasil"].includes(t));
+          return usefulTokens.length > 0 && usefulTokens.every(t => nName.includes(t) || nAddr.includes(t) || nTags.includes(t));
+        })
+        .filter(p => p.geocode === true || (p.lat != null && p.lng != null && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng))))
+        .map(p => ({ ...p, source: p.verified === true ? "Localização cadastrada com referência conferida" : "Cadastro local • confira o destino no mapa", typedNumber, numberConfirmed: true }))
+        .sort((a, b) => scoreSuggestion(b, q) - scoreSuggestion(a, q))
+        .slice(0, 8);
+
+        const pick = async (item) => {
+          if (item.geocode === true) {
+            try {
+              const controller = new AbortController();
+              const rows = await fetchNominatim(`${item.address}, Patos de Minas, Minas Gerais, Brasil`, controller.signal);
+              const resolved = toNominatimItems(rows, extractHouseNumber(item.address));
+              const streetMatch = item.address.match(/(?:rua|r\.?|avenida|av\.?|praça|praca|rodovia|br-\d+)[^,]*/i);
+              const streetPart = norm(streetMatch ? streetMatch[0] : item.address.split(',')[0]);
+              const streetTokens = streetPart.split(/\s+/).filter(t => t.length > 2 && !/^\d+$/.test(t));
+              const number = extractHouseNumber(item.address);
+              const match = resolved.find(r => {
+                const candidate = norm(`${r.name} ${r.address}`);
+                const streetOk = streetTokens.length > 0 && streetTokens.every(t => candidate.includes(t));
+                const numberOk = !!number && !!r.returnedNum && norm(r.returnedNum) === norm(number);
+                return streetOk && numberOk;
+              });
+              if (!match) {
+                alert(`Não consegui confirmar automaticamente as coordenadas de ${item.name}. Para evitar enviar o motorista ao local errado, escolha uma sugestão do mapa.`);
+                return;
+              }
+              item = { ...item, lat: match.lat, lng: match.lng, verified: true, address: item.address, geocode: false };
+            } catch (err) {
+              alert(`Não foi possível confirmar o endereço de ${item.name} agora. Tente novamente ou escolha uma sugestão do mapa.`);
+              return;
+            }
+          }
+          if (item.lat == null || item.lng == null || !Number.isFinite(Number(item.lat)) || !Number.isFinite(Number(item.lng))) {
+            alert("Este resultado ainda não tem coordenadas confirmadas. Escolha uma sugestão do mapa.");
+            return;
+          }
+          const typed = item.typedNumber || "";
+          const confirmed = item.numberConfirmed !== false;
+          const label = typed && !confirmed ? `${item.name} (nº ${typed} não confirmado)` : item.name;
+          inputEl.value = label;
+          sugEl.style.display = "none";
+          onSelect({ text: label, lat: Number(item.lat), lng: Number(item.lng), addr: item.address, gps: false, verified: item.verified === true, numberConfirmed: confirmed });
+          if (typed && !confirmed) {
+            alert(`A busca não confirmou o número ${typed}. O ponto encontrado é aproximado. Ajuste o marcador no mapa até a entrada correta antes de solicitar a corrida.`);
+            const target = inputEl.id === "originInput" ? "origin" : inputEl.id === "destInput" ? "dest" : "stop";
+            const stopIndex = inputEl.dataset.stopIndex != null ? Number(inputEl.dataset.stopIndex) : -1;
+            openPinPicker(target, { lat:Number(item.lat), lng:Number(item.lng), text:label, addr:item.address }, stopIndex);
+          }
+        };
+
+        renderSuggestions(sugEl, localMatches, pick);
+
+        if (raw.length >= 2) {
+          const queryId = raw;
+          searchTimer = setTimeout(async () => {
+            searchController = new AbortController();
+            try {
+              const alias = PATOS_SEARCH_ALIASES.find(a =>
+                a.terms.some(t => norm(t) === q || (q.length >= 3 && (norm(t).includes(q) || q.includes(norm(t)))))
+              );
+              const isTrip = state.serviceType === "Viagem";
+              const queryStr = (!isTrip && alias)
+                ? alias.query
+                : (isTrip
+                    ? (q.includes("brasil") ? expandedRaw : `${expandedRaw}, Brasil`)
+                    : (q.includes("patos de minas") ? expandedRaw : `${expandedRaw}, Patos de Minas, Minas Gerais, Brasil`));
+
+              let onlineItems = [], searchError = null;
+              try {
+                const nomRows = await fetchNominatim(queryStr, searchController.signal);
+                onlineItems = toNominatimItems(nomRows, typedNumber);
+              } catch (err) {
+                if (err.name === "AbortError") throw err;
+                searchError = err;
+              }
+              if (!onlineItems.length) {
+                try {
+                  const photonItems = await fetchPhoton(queryStr, searchController.signal);
+                  onlineItems = photonItems.map(item => ({ ...item, typedNumber, numberConfirmed: !typedNumber || norm(item.returnedNum || "") === norm(typedNumber) }));
+                  if (onlineItems.length) searchError = null;
+                } catch (err) {
+                  if (err.name === "AbortError") throw err;
+                  searchError = err;
+                }
+              }
+
+              if (inputEl.value.trim() !== queryId) return;
+
+              const unique = new Map();
+              [...localMatches, ...onlineItems]
+                .sort((a, b) => {
+                  const aTrusted = a.verified === true ? 1 : 0;
+                  const bTrusted = b.verified === true ? 1 : 0;
+                  return bTrusted - aTrusted || scoreSuggestion(b, q) - scoreSuggestion(a, q);
+                })
+                .forEach(item => {
+                  const key = `${norm(item.name)}|${Number(item.lat).toFixed(5)}|${Number(item.lng).toFixed(5)}`;
+                  if (!unique.has(key)) unique.set(key, item);
+                });
+
+              renderSuggestions(sugEl, [...unique.values()].slice(0, 12), pick);
+
+              if (!unique.size) {
+                const msg = searchError
+                  ? "As buscas de endereço estão temporariamente indisponíveis. Tente novamente ou ajuste o ponto manualmente no mapa."
+                  : "${state.serviceType === "Viagem" ? "Não encontrei esse endereço no Brasil. Tente cidade + estado ou rua + cidade." : "Não encontrei esse endereço em Patos de Minas. Tente rua + número + bairro ou ajuste o ponto no mapa."}";
+                sugEl.innerHTML = `<div class="suggestion-item">${msg}</div>`;
+                sugEl.style.display = "block";
+              }
+            } catch (e) {
+              if (e.name !== "AbortError" && inputEl.value.trim() === queryId && !localMatches.length) {
+                sugEl.innerHTML = '<div class="suggestion-item">Não foi possível consultar os mapas. Tente novamente ou use o ajuste manual do ponto.</div>';
+                sugEl.style.display = "block";
+              }
+            }
+          }, 500);
+        }
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!inputEl.contains(e.target) && !sugEl.contains(e.target)) sugEl.style.display = "none";
+      });
+    }
+
+    function openPinPicker(target, point, stopIndex = -1) {
+      pinTarget = target; pinStopIndex = stopIndex;
+      pinCurrent = { lat:Number(point?.lat), lng:Number(point?.lng), text:point?.text || "Ponto ajustado no mapa", addr:point?.addr || "" };
+      const modal = document.getElementById("pinModal");
+      modal.classList.add("open");
+      if (!window.L) { alert("O mapa não carregou. Verifique a internet e tente novamente."); modal.classList.remove("open"); return; }
+      setTimeout(() => {
+        if (!pinMap) {
+          pinMap = L.map("pinMap").setView([pinCurrent.lat || -18.58, pinCurrent.lng || -46.52], 16);
+          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom:19, attribution:"© OpenStreetMap" }).addTo(pinMap);
+          pinMap.on("click", e => setPinPosition(e.latlng.lat, e.latlng.lng));
+        }
+        pinMap.invalidateSize();
+        pinMap.setView([pinCurrent.lat || -18.58, pinCurrent.lng || -46.52], 17);
+        if (pinMarker) pinMarker.remove();
+        pinMarker = L.marker([pinCurrent.lat || -18.58, pinCurrent.lng || -46.52], { draggable:true }).addTo(pinMap);
+        pinMarker.on("dragend", e => { const ll=e.target.getLatLng(); pinCurrent.lat=ll.lat; pinCurrent.lng=ll.lng; });
+      }, 150);
+    }
+    function setPinPosition(lat, lng) {
+      pinCurrent.lat = Number(lat); pinCurrent.lng = Number(lng);
+      if (pinMarker) pinMarker.setLatLng([pinCurrent.lat,pinCurrent.lng]);
+    }
+    document.getElementById("adjustOriginPin").addEventListener("click", () => {
+      if (!Number.isFinite(Number(state.origin.lat)) || !Number.isFinite(Number(state.origin.lng))) { alert("Faça uma busca pelo embarque primeiro."); return; }
+      openPinPicker("origin", state.origin);
+    });
+    document.getElementById("adjustDestPin").addEventListener("click", () => {
+      if (!Number.isFinite(Number(state.dest.lat)) || !Number.isFinite(Number(state.dest.lng))) { alert("Faça uma busca pelo destino primeiro."); return; }
+      openPinPicker("dest", state.dest);
+    });
+    document.getElementById("cancelPinBtn").addEventListener("click", () => document.getElementById("pinModal").classList.remove("open"));
+    document.getElementById("savePinBtn").addEventListener("click", () => {
+      if (!pinCurrent || !withinAllowedBounds(pinCurrent.lat,pinCurrent.lng)) { alert(state.serviceType === "Viagem" ? "Escolha um ponto válido dentro do Brasil." : "Escolha um ponto dentro de Patos de Minas."); return; }
+      const label = (pinCurrent.text || "Local ajustado") + " • ponto confirmado no mapa";
+      const val = { text:label, lat:pinCurrent.lat, lng:pinCurrent.lng, addr:`${pinCurrent.lat.toFixed(6)}, ${pinCurrent.lng.toFixed(6)}`, gps:false, pinConfirmed:true, numberConfirmed:true };
+      if (pinTarget === "origin") { state.origin=val; document.getElementById("originInput").value=label; }
+      else if (pinTarget === "stop" && pinStopIndex >= 0 && state.stops[pinStopIndex]) {
+        state.stops[pinStopIndex]=val; renderStops();
+      } else { state.dest=val; document.getElementById("destInput").value=label; }
+      state.roadKmOverride=null; updateClientFarePreview();
+      document.getElementById("pinModal").classList.remove("open");
+      alert("Ponto salvo. A rota usará estas coordenadas exatas do marcador.");
+    });
+
+    function renderSuggestions(sugEl, items, onPick) {
+      if (!items.length) {
+        sugEl.style.display = "none";
+        return;
+      }
+      sugEl.innerHTML = "";
+      items.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "suggestion-item";
+        div.innerHTML = `<div class="sug-title">${item.name}</div><div class="sug-sub">${item.address}</div>${item.source ? `<div class="sug-sub" style="opacity:.7;font-size:.72rem">${item.source}</div>` : ""}`;
+        div.addEventListener("click", () => onPick(item));
+        sugEl.appendChild(div);
+      });
+      sugEl.style.display = "block";
+    }
+
+    setupAutocomplete(
+      document.getElementById("originInput"),
+      document.getElementById("originSug"),
+      (val) => { state.origin = val; updateClientFarePreview(); }
+    );
+    setupAutocomplete(
+      document.getElementById("destInput"),
+      document.getElementById("destSug"),
+      (val) => { state.dest = val; updateClientFarePreview(); }
+    );
+
+    document.getElementById("btnGps").addEventListener("click", () => {
+      const btn = document.getElementById("btnGps");
+      if (!navigator.geolocation) { alert("GPS não suportado neste navegador."); return; }
+      btn.disabled = true;
+      btn.textContent = "Buscando GPS…";
+      const getBestGpsFix = () => new Promise((resolve, reject) => {
+        let best = null, watchId = null, settled = false;
+        const finish = (err) => {
+          if (settled) return;
+          settled = true;
+          if (watchId != null) navigator.geolocation.clearWatch(watchId);
+          clearTimeout(timer);
+          if (best && (!err || best.coords.accuracy <= 50)) resolve(best);
+          else reject(err || new Error("GPS sem precisão suficiente"));
+        };
+        const timer = setTimeout(() => finish(null), 15000);
+        watchId = navigator.geolocation.watchPosition((pos) => {
+          if (!best || Number(pos.coords.accuracy) < Number(best.coords.accuracy)) best = pos;
+          if (Number(pos.coords.accuracy) <= 20) finish(null);
+        }, (err) => finish(err), { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+      });
+      getBestGpsFix().then(async (pos) => {
+        const accuracy = Number(pos.coords.accuracy);
+        if (!Number.isFinite(accuracy) || accuracy > 50) {
+          btn.disabled = false; btn.textContent = "📍 GPS";
+          alert(`Localização imprecisa (margem de erro: ${Math.round(accuracy || 0)} m). Vá para um local aberto e tente novamente.`);
+          return;
+        }
+        const lat = Number(pos.coords.latitude);
+        const lng = Number(pos.coords.longitude);
+        let label = `GPS (${lat.toFixed(6)}, ${lng.toFixed(6)})`;
+        let exactAddr = `${lat}, ${lng}`;
+        try {
+          const rev = new AbortController();
+          const revTimer = setTimeout(() => rev.abort(), 7000);
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`, { signal: rev.signal });
+          clearTimeout(revTimer);
+          if (res.ok) {
+            const data = await res.json();
+            if (data?.address) {
+              const a = data.address;
+              const road = a.road || a.pedestrian || a.footway || a.neighbourhood || "Localização atual";
+              const number = a.house_number ? `, ${a.house_number}` : "";
+              const district = a.suburb || a.neighbourhood ? ` - ${a.suburb || a.neighbourhood}` : "";
+              const city = a.city || a.town || a.village || a.municipality || "";
+              const region = a.state || "";
+              label = `${road}${number}${district}${city ? `, ${city}` : ""}${region ? ` - ${region}` : ""}`;
+              exactAddr = data.display_name || `${label} (${lat}, ${lng})`;
+            }
+          }
+        } catch (e) {}
+        document.getElementById("originInput").value = label;
+        state.origin = { text: label, lat, lng, addr: exactAddr, accuracy, gps: true };
+        state.roadKmOverride = null;
+        updateClientFarePreview();
+        btn.disabled = false; btn.textContent = "📍 GPS";
+        if (accuracy > 25) alert(`GPS capturado com margem de erro de aproximadamente ${Math.round(accuracy)} m. Confirme o ponto no mapa antes de solicitar.`);
+        else alert(`GPS localizado. Precisão informada pelo aparelho: aproximadamente ${Math.round(accuracy)} m.`);
+      }).catch((err) => {
+        btn.disabled = false; btn.textContent = "📍 GPS";
+        const msg = err?.code === 1 ? "Permita o acesso à localização nas configurações do navegador." : "Não foi possível obter um GPS preciso. Ative a localização, vá para um local aberto e tente novamente.";
+        alert(msg);
+      });
+    });
+
+    document.getElementById("btnAddStop").addEventListener("click", () => {
+      state.roadKmOverride = null;
+      state.stops.push({ text: "", lat: null, lng: null });
+      renderStops();
+      updateClientFarePreview();
+    });
+
+    function renderStops() {
+      const container = document.getElementById("stopsContainer");
+      container.innerHTML = "";
+      state.stops.forEach((stop, index) => {
+        const wrap = document.createElement("div");
+        wrap.className = "field-group";
+        wrap.innerHTML = `
+          <label>Parada ${index + 1}</label>
+          <div class="stop-item">
+            <input type="text" value="${stop.text}" placeholder="Endereço da parada ${index + 1}" autocomplete="off" />
+            <button type="button" class="remove-stop">✕</button>
+          </div>
+          <div class="suggestions"></div>
+        `;
+        const inp = wrap.querySelector("input");
+        inp.dataset.stopIndex = String(index);
+        const sug = wrap.querySelector(".suggestions");
+        const rem = wrap.querySelector(".remove-stop");
+
+        setupAutocomplete(inp, sug, (val) => {
+          state.stops[index] = val;
+          updateClientFarePreview();
+        });
+
+        rem.addEventListener("click", () => {
+          state.stops.splice(index, 1);
+          renderStops();
+          updateClientFarePreview();
+        });
+
+        container.appendChild(wrap);
+      });
+    }
+
+    function bindToggleGroup(groupId, onChange) {
+      const group = document.getElementById(groupId);
+      group.querySelectorAll(".toggle-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          group.querySelectorAll(".toggle-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          onChange(btn.dataset.val);
+        });
+      });
+    }
+
+    bindToggleGroup("serviceTypeGroup", (val) => {
+      state.serviceType = val;
+      const isTrip = val === "Viagem";
+      document.getElementById("tripTypeGroup").classList.toggle("hidden", !isTrip);
+      document.getElementById("originInput").placeholder = isTrip
+        ? "Cidade, rua ou local de embarque (Brasil)"
+        : "Rua, número, posto, supermercado ou bairro";
+      document.getElementById("destInput").placeholder = isTrip
+        ? "Cidade de destino, estado ou endereço no Brasil"
+        : "Para onde vamos?";
+      updateClientFarePreview();
+    });
+
+    bindToggleGroup("whenGroup", (val) => {
+      state.when = val;
+      document.getElementById("scheduleFields").classList.toggle("hidden", val !== "Agendar");
+      updateClientFarePreview();
+    });
+
+    bindToggleGroup("tripTypeGroup", (val) => {
+      state.tripType = val;
+      updateClientFarePreview();
+    });
+
+    document.getElementById("priorityCheck").addEventListener("change", updateClientFarePreview);
+    document.getElementById("schedDate").addEventListener("change", updateClientFarePreview);
+    document.getElementById("schedTime").addEventListener("change", updateClientFarePreview);
+
+    function compactPoint(pt) {
+      if (!pt) return null;
+      const out = {
+        t: String(pt.t || pt.text || "").trim(),
+        a: String(pt.a || pt.addr || pt.address || pt.t || pt.text || "").trim()
+      };
+      if (pt.lat != null && pt.lng != null && Number.isFinite(Number(pt.lat)) && Number.isFinite(Number(pt.lng))) {
+        out.lat = Number(Number(pt.lat).toFixed(6));
+        out.lng = Number(Number(pt.lng).toFixed(6));
+      }
+      if (pt.gps === true) out.gps = true;
+      if (pt.verified === true) out.v = 1;
+      if (pt.pinConfirmed === true) out.pc = 1;
+      if (pt.numberConfirmed === false) out.nc = 0;
+      return out;
+    }
+
+    function expandPoint(cp) {
+      if (!cp) return null;
+      const hasOwnCoordinates = cp.lat != null && cp.lng != null && Number.isFinite(Number(cp.lat)) && Number.isFinite(Number(cp.lng));
+      return {
+        t: cp.t || "-",
+        a: cp.a || cp.t || "-",
+        lat: hasOwnCoordinates ? Number(cp.lat) : null,
+        lng: hasOwnCoordinates ? Number(cp.lng) : null,
+        gps: cp.gps === true, verified: cp.v === 1, pinConfirmed: cp.pc === 1, numberConfirmed: cp.nc !== 0,
+        legacyIndexOnly: typeof cp.i === "number" && !hasOwnCoordinates && !cp.a
+      };
+    }
+
+    function encodePayload(obj) {
+      const compact = {};
+      if (obj.c) compact.c = String(obj.c).replace(/^#FC/i, "");
+      if (obj.s && obj.s !== "Corrida") compact.s = obj.s[0];
+      if (obj.w && obj.w !== "Agora") compact.w = obj.w;
+      if (obj.tt && obj.tt !== "Somente Ida") compact.tt = "IV";
+      if (obj.n) compact.n = obj.n.trim().slice(0, 30);
+      if (obj.p) compact.p = String(obj.p).replace(/\D/g, "");
+      if (obj.o) compact.o = compactPoint(obj.o);
+      if (obj.st && obj.st.length) compact.st = obj.st.map(compactPoint);
+      if (obj.d) compact.d = compactPoint(obj.d);
+      if (obj.pay && obj.pay !== "Pix") compact.pay = obj.pay;
+      if (obj.pr) compact.pr = obj.pr.replace(/^R\$\s*/, "").replace(",00", "");
+      if (obj.prio) compact.prio = 1;
+      if (obj.obs) compact.obs = obj.obs.trim().slice(0, 60);
+      if (obj.grp) compact.grp = 1;
+
+      const json = JSON.stringify(compact);
+      const b64 = btoa(unescape(encodeURIComponent(json)));
+      return b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function decodePayload(str) {
+      try {
+        let raw = decodeURIComponent(String(str || "").trim());
+        if (raw.includes("aceitar=")) {
+          raw = raw.split("aceitar=")[1].split("&")[0].split("#")[0];
+        }
+        let b64 = raw.replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        const json = decodeURIComponent(escape(atob(b64)));
+        const d = JSON.parse(json);
+        if (!d || typeof d !== "object") return null;
+
+        const codeNum = d.c ? String(d.c).replace(/^#FC/i, "") : "000000";
+        const svcMap = { E: "Entrega", V: "Viagem", C: "Corrida" };
+        let priceFmt = d.pr ? String(d.pr).trim() : "0,00";
+        if (!priceFmt.startsWith("R$")) {
+          if (!priceFmt.includes(",")) priceFmt = priceFmt + ",00";
+          priceFmt = "R$ " + priceFmt;
+        }
+
+        return {
+          c: "#FC" + codeNum,
+          s: svcMap[d.s] || d.s || "Corrida",
+          w: d.w || "Agora",
+          tt: d.tt === "IV" ? "Ida e Volta" : (d.tt || ""),
+          n: d.n || "-",
+          p: d.p || "",
+          o: d.o ? expandPoint(d.o) : null,
+          st: Array.isArray(d.st) ? d.st.map(expandPoint) : [],
+          d: d.d ? expandPoint(d.d) : null,
+          pay: d.pay || "Pix",
+          pr: priceFmt,
+          prio: d.prio ? 1 : 0,
+          obs: d.obs || "",
+          grp: d.grp ? 1 : 0
+        };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    document.getElementById("btnSendWhatsapp").addEventListener("click", async () => {
+      const originTxt = document.getElementById("originInput").value.trim();
+      const destTxt = document.getElementById("destInput").value.trim();
+      const nameTxt = document.getElementById("clientName").value.trim();
+      const phoneTxt = document.getElementById("clientPhone").value.trim();
+
+      if (!originTxt || !destTxt || !nameTxt || phoneTxt.replace(/\D/g, "").length < 8) {
+        alert("Por favor, preencha embarque, destino, seu nome e WhatsApp com DDD.");
+        return;
+      }
+
+      const unconfirmedPoints = [state.origin, ...state.stops, state.dest].filter(pt => pt && pt.numberConfirmed === false && pt.pinConfirmed !== true);
+      if (unconfirmedPoints.length) {
+        alert("O número informado não foi confirmado pelo mapa. Para evitar enviar o motorista ao local errado, ajuste o marcador até a entrada correta e salve o ponto antes de solicitar.");
+        return;
+      }
+
+      const routePoints = [];
+      if (Number.isFinite(state.origin.lat) && Number.isFinite(state.origin.lng)) routePoints.push(state.origin);
+      state.stops.forEach(s => { if (Number.isFinite(s.lat) && Number.isFinite(s.lng)) routePoints.push(s); });
+      if (Number.isFinite(state.dest.lat) && Number.isFinite(state.dest.lng)) routePoints.push(state.dest);
+      const expectedPoints = 2 + state.stops.filter(s => s.text && s.text.trim()).length;
+      if (routePoints.length !== expectedPoints) {
+        alert("Não foi possível localizar com coordenadas todos os pontos do trajeto. Escolha um resultado da busca geográfica com endereço completo e coordenadas.");
+        return;
+      }
+      const sendBtn = document.getElementById("btnSendWhatsapp");
+      sendBtn.disabled = true; sendBtn.textContent = "Enviando corrida…";
+      const confirmedRoadKm = await fetchRoadDistanceKm(routePoints);
+      if (confirmedRoadKm == null) {
+        sendBtn.disabled = false; sendBtn.textContent = "Solicitar Corrida";
+        alert("Não foi possível confirmar a quilometragem pelas vias. A solicitação não foi enviada para evitar cobrança incorreta. Tente novamente.");
+        return;
+      }
+      state.roadKmOverride = confirmedRoadKm;
+      const finalPrice = computeRidePrice();
+
+      const code = "#FC" + Math.floor(100000 + Math.random() * 900000);
+      const whenLabel = state.when === "Agendar"
+        ? `Agendado (${document.getElementById("schedDate").value} às ${document.getElementById("schedTime").value})`
+        : "Agora";
+      const obsTxt = document.getElementById("obsInput").value.trim();
+      const payTxt = document.getElementById("paymentMethod").value;
+      const prio = document.getElementById("priorityCheck").checked;
+      const priceStr = "R$ " + finalPrice.toFixed(2).replace(".", ",");
+
+      const payload = {
+        c: code,
+        s: state.serviceType,
+        w: whenLabel,
+        tt: state.serviceType === "Viagem" ? state.tripType : "",
+        n: nameTxt,
+        p: phoneTxt,
+        o: { t: originTxt, a: state.origin.addr || originTxt, lat: state.origin.lat, lng: state.origin.lng, gps: !!state.origin.gps, pinConfirmed: !!state.origin.pinConfirmed, numberConfirmed: state.origin.numberConfirmed !== false },
+        st: state.stops.filter(x => x.text.trim()).map(x => ({ t: x.text.trim(), a: x.addr || x.text.trim(), lat: x.lat, lng: x.lng })),
+        d: { t: destTxt, a: state.dest.addr || destTxt, lat: state.dest.lat, lng: state.dest.lng, pinConfirmed: !!state.dest.pinConfirmed, numberConfirmed: state.dest.numberConfirmed !== false },
+        pay: payTxt,
+        pr: priceStr,
+        prio: prio ? 1 : 0,
+        obs: obsTxt,
+        grp: 1
+      };
+
+      if (typeof window.FRANCAR_createPendingRide === "function") {
+        try {
+          await window.FRANCAR_createPendingRide(payload);
+        } catch (err) {
+          console.warn("Aviso ao salvar fila pendente:", err);
+        }
+      }
+
+      sendBtn.disabled = false;
+      sendBtn.textContent = "Solicitar Corrida";
+
+      const token = encodePayload(payload);
+      const cleanPath = window.location.pathname
+        .replace(/\/index\.html$/i, "")
+        .replace(/\/+$/, "");
+      const baseUrl = window.location.origin + (cleanPath || "/");
+      const sep = baseUrl.endsWith("/") ? "" : "/";
+      const rootDir = baseUrl.endsWith("/") ? baseUrl : baseUrl + "/";
+      const acceptLink = `${rootDir}motorista.html?aceitar=${token}`;
+
+      let msg = `*👥 CHAMADA DE CORRIDA — FRANCAR*\n`;
+      msg += `*Cód:* ${code} | *${state.serviceType}*${state.serviceType === "Viagem" ? ` (${state.tripType})` : ""} | *${whenLabel}*\n`;
+      if (prio) msg += `*Prioridade:* ⚡ SIM\n`;
+      msg += `*Cliente:* ${nameTxt}\n`;
+      msg += `*Origem:* ${originTxt}\n`;
+      if (payload.st.length) {
+        payload.st.forEach((st, i) => {
+          msg += `*Parada ${i + 1}:* ${st.t}\n`;
+        });
+      }
+      msg += `*Destino:* ${destTxt}\n`;
+      if (obsTxt) msg += `*Obs:* ${obsTxt}\n`;
+      msg += `*Pag:* ${payTxt} | *Valor:* ${priceStr}\n`;
+      msg += `👉 *Aceitar corrida:*\n${acceptLink}`;
+
+      const waUrl = `https://wa.me/${DRIVER_WHATSAPP}?text=${encodeURIComponent(msg)}`;
+      window.open(waUrl, "_blank");
+    });
+
+    function getExactPointQuery(pointObj) {
+      if (!pointObj) return "Patos de Minas - MG, Brasil";
+      if (pointObj.lat != null && pointObj.lng != null && Number.isFinite(Number(pointObj.lat)) && Number.isFinite(Number(pointObj.lng)) && (pointObj.verified === true || pointObj.pinConfirmed === true || pointObj.gps === true)) {
+        return `${Number(pointObj.lat)},${Number(pointObj.lng)}`;
+      }
+      const rawAddr = String(pointObj.a || pointObj.addr || pointObj.t || pointObj.text || "").trim();
+      if (rawAddr) {
+        if (/brasil/i.test(rawAddr) || / - [A-Z]{2}/.test(rawAddr) || /patos de minas/i.test(rawAddr)) {
+          return rawAddr;
+        }
+        return `${rawAddr}, Brasil`;
+      }
+      return "Patos de Minas - MG, Brasil";
+    }
+
+    function buildMapsPointUrl(pointObj) {
+      const target = getExactPointQuery(pointObj);
+      return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(target)}&travelmode=driving`;
+    }
+
+    function buildWazePointUrl(pointObj) {
+      if (pointObj && pointObj.lat != null && pointObj.lng != null && Number.isFinite(Number(pointObj.lat)) && Number.isFinite(Number(pointObj.lng)) && (pointObj.verified === true || pointObj.pinConfirmed === true || pointObj.gps === true)) {
+        return `https://waze.com/ul?ll=${encodeURIComponent(`${Number(pointObj.lat)},${Number(pointObj.lng)}`)}&navigate=yes`;
+      }
+      const target = getExactPointQuery(pointObj);
+      return `https://waze.com/ul?q=${encodeURIComponent(target)}&navigate=yes`;
+    }
+
+    function buildFullTripMapsUrl(data) {
+      const destParam = encodeURIComponent(getExactPointQuery(data.d));
+      const originParam = encodeURIComponent(getExactPointQuery(data.o));
+      let url = `https://www.google.com/maps/dir/?api=1&origin=${originParam}&destination=${destParam}&travelmode=driving`;
+      if (data.st && data.st.length > 0) {
+        const wps = data.st.map(s => encodeURIComponent(getExactPointQuery(s))).join("%7C");
+        url += `&waypoints=${wps}`;
+      }
+      return url;
+    }
+
+    function openDriverPanel(data, alreadyAccepted = false) {
+      document.getElementById("clientView")?.classList.add("hidden");
+      document.getElementById("adminAccessPanel")?.classList.add("hidden");
+      document.getElementById("driverAccessPanel")?.classList.add("hidden");
+      const drv = document.getElementById("driverView");
+      drv.style.display = "flex";
+
+      document.getElementById("drvCode").textContent = data.c || "#FC000000";
+      document.getElementById("drvName").textContent = data.n || "-";
+      document.getElementById("drvOrigin").textContent = data.o ? data.o.t : "-";
+      document.getElementById("drvDest").textContent = data.d ? data.d.t : "-";
+      document.getElementById("drvPay").textContent = data.pay || "-";
+      document.getElementById("drvPrice").textContent = data.pr || "R$ 0,00";
+      document.getElementById("drvSourceTag").textContent = "Fila FRANCAR Transportes";
+
+      if (data.st && data.st.length) {
+        document.getElementById("drvStopsRow").classList.remove("hidden");
+        document.getElementById("drvStops").textContent = data.st.map(x => x.t).join(" ➔ ");
+      } else {
+        document.getElementById("drvStopsRow").classList.add("hidden");
+      }
+      if (data.w && data.w !== "Agora") {
+        document.getElementById("drvWhenRow").classList.remove("hidden");
+        document.getElementById("drvWhen").textContent = data.w;
+      } else {
+        document.getElementById("drvWhenRow").classList.add("hidden");
+      }
+      if (data.obs) {
+        document.getElementById("drvObsRow").classList.remove("hidden");
+        document.getElementById("drvObs").textContent = data.obs;
+      } else {
+        document.getElementById("drvObsRow").classList.add("hidden");
+      }
+
+      const cleanPhone = (data.p || "").replace(/\D/g, "");
+      const waClientNum = cleanPhone.startsWith("55") ? cleanPhone : "55" + cleanPhone;
+
+      document.getElementById("btnMapsPickup").href = buildMapsPointUrl(data.o);
+      document.getElementById("btnWazePickup").href = buildWazePointUrl(data.o);
+      document.getElementById("btnMapsTrip").href = buildFullTripMapsUrl(data);
+      document.getElementById("btnWazeTrip").href = buildWazePointUrl(data.d);
+
+      const acceptBtn = document.getElementById("btnAcceptRide");
+      if (alreadyAccepted) {
+        document.getElementById("drvPhoneMasked").innerHTML =
+          `<a href="https://wa.me/${waClientNum}" target="_blank" style="color:#38bdf8; font-weight:700; text-decoration:underline;">WhatsApp ${data.p}</a>`;
+        document.getElementById("stepAccept").classList.add("hidden");
+        document.getElementById("stepPickup").classList.remove("hidden");
+        document.getElementById("stepTrip").classList.add("hidden");
+      } else {
+        document.getElementById("drvPhoneMasked").textContent = "Liberado após aceitar";
+        document.getElementById("stepAccept").classList.remove("hidden");
+        document.getElementById("stepPickup").classList.add("hidden");
+        document.getElementById("stepTrip").classList.add("hidden");
+        acceptBtn.disabled = false;
+        acceptBtn.textContent = "✅ Aceitar Corrida e Abrir Rota";
+      }
+
+      acceptBtn.onclick = async () => {
+        if (acceptBtn.disabled) return;
+        acceptBtn.disabled = true;
+        acceptBtn.textContent = "Verificando corrida…";
+        const waWindow = window.open("about:blank", "_blank");
+        try {
+          if (typeof window.FRANCAR_acceptRide !== "function") throw new Error("A validação segura ainda não carregou. Atualize a página e tente novamente.");
+          await window.FRANCAR_acceptRide(data.c);
+          const acceptedMessage = `Olá ${data.n || ""}! Sua corrida solicitada pela FRANCAR Transportes foi aceita. O motorista está a caminho do ponto de embarque. Em breve chegará até você.`.replace(/\s+/g, " ").trim();
+          if (waWindow) waWindow.location.href = `https://wa.me/${waClientNum}?text=${encodeURIComponent(acceptedMessage)}`;
+          document.getElementById("drvPhoneMasked").innerHTML =
+            `<a href="https://wa.me/${waClientNum}" target="_blank" style="color:#38bdf8; font-weight:700; text-decoration:underline;">WhatsApp ${data.p}</a>`;
+          document.getElementById("stepAccept").classList.add("hidden");
+          document.getElementById("stepPickup").classList.remove("hidden");
+          acceptBtn.textContent = "Corrida aceita";
+        } catch (err) {
+          if (waWindow) waWindow.close();
+          alert(err?.message || "Não foi possível aceitar esta corrida.");
+          acceptBtn.disabled = false;
+          acceptBtn.textContent = "✅ Aceitar Corrida e Abrir Rota";
+        }
+      };
+
+      document.getElementById("btnDismissRide").onclick = () => {
+        window.location.href = `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, "motorista.html")}`;
+      };
+
+      document.getElementById("btnArrivedPickup").onclick = () => {
+        const msgArrived = `Olá ${data.n}! Cheguei no ponto de embarque (${data.o.t}). Estou aguardando.`;
+        window.open(`https://wa.me/${waClientNum}?text=${encodeURIComponent(msgArrived)}`, "_blank");
+        document.getElementById("stepPickup").classList.add("hidden");
+        document.getElementById("stepTrip").classList.remove("hidden");
+      };
+
+      document.getElementById("btnFinishRide").onclick = () => {
+        alert("Corrida finalizada com sucesso!");
+        window.location.href = `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, "motorista.html")}`;
+      };
+
+      document.getElementById("btnBackHome").onclick = () => {
+        document.getElementById("driverView").style.display = "none";
+        document.getElementById("driverAccessPanel")?.classList.remove("hidden");
+      };
+    }
+
+    window.FRANCAR_openRideFromQueue = (ridePayload, alreadyAccepted = true) => {
+      openDriverPanel(ridePayload, alreadyAccepted);
+    };
+
+    document.getElementById("btnManualCode").addEventListener("click", () => {
+      const pasted = prompt("Cole o link completo (?aceitar=...) ou o código da corrida:");
+      if (!pasted) return;
+      let token = pasted.trim();
+      if (token.includes("aceitar=")) {
+        token = token.split("aceitar=")[1].split("&")[0];
+      }
+      const data = decodePayload(token);
+      if (data) {
+        openDriverPanel(data, false);
+      } else {
+        alert("Código inválido. Verifique se copiou o link completo.");
+      }
+    });
+
+    function tryOpenDriverFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      let token = params.get("aceitar");
+      if (!token && window.location.hash && window.location.hash.includes("aceitar=")) {
+        token = window.location.hash.split("aceitar=")[1].split("&")[0];
+      }
+      if (!token && window.location.href.includes("aceitar=")) {
+        token = window.location.href.split("aceitar=")[1].split("&")[0].split("#")[0];
+      }
+      if (token) {
+        const data = decodePayload(token);
+        if (data) {
+          openDriverPanel(data, false);
+          if (params.get("autoaceitar") === "1") {
+            setTimeout(() => {
+              const btn = document.getElementById("btnAcceptRide");
+              if (btn && !btn.disabled) btn.click();
+            }, 600);
+          }
+          return true;
+        }
+      }
+      return false;
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      applyPageMode();
+      tryOpenDriverFromUrl();
+    });
+    window.addEventListener("hashchange", tryOpenDriverFromUrl);
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+    let deferredPrompt = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+    document.getElementById("btnInstall").addEventListener("click", async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+      } else {
+        alert("No navegador do celular, toque nos 3 pontinhos (⋮) e selecione 'Adicionar à tela inicial' ou 'Instalar aplicativo'.");
+      }
+    });
+  </script>
+
+  <script type="module">
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, collection, getDocs, updateDoc, deleteDoc, serverTimestamp, runTransaction, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAsUlG4yO2HQzZHTl2b1PSBuxL9EtPYnB0",
+      authDomain: "grupo-francar-501fa.firebaseapp.com",
+      projectId: "grupo-francar-501fa",
+      storageBucket: "grupo-francar-501fa.firebasestorage.app",
+      messagingSenderId: "362030639464",
+      appId: "1:362030639464:web:14695c316cfc2defa18edd",
+      measurementId: "G-0VVLT12PWM"
+    };
+    const ADMIN_EMAIL = "francartransporte48@gmail.com";
+    const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const $ = id => document.getElementById(id);
+
+    let unsubscribePendingRides = null;
+    let unsubscribeAdminRides = null;
+    const notifiedRideIds = new Set();
+
+    $('btnDrvQuickLogin').addEventListener('click', () => {
+      window.location.href = `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, "motorista.html")}`;
+    });
+
+    function adminStatus(msg, error=false){
+      $('adminAuthStatus').textContent = msg;
+      $('adminAuthStatus').style.color = error ? '#fca5a5' : '#cbd5e1';
+    }
+    function driverStatus(msg, error=false){
+      $('driverAuthStatus').textContent = msg;
+      $('driverAuthStatus').style.color = error ? '#fca5a5' : '#cbd5e1';
+    }
+    function showAdminSection(which){
+      ['adminLoginBox','adminBox'].forEach(id => $(id).classList.add('hidden'));
+      if (which) $(which).classList.remove('hidden');
+    }
+    function showDriverSection(which){
+      ['driverLoginBox','driverAccountBox'].forEach(id => $(id).classList.add('hidden'));
+      if (which) $(which).classList.remove('hidden');
+    }
+
+    function stopPendingListener() {
+      if (typeof unsubscribePendingRides === 'function') {
+        unsubscribePendingRides();
+        unsubscribePendingRides = null;
+      }
+      $('pendingRidesList').innerHTML = 'Aguardando novas corridas...';
+    }
+
+    function stopAdminRidesListener() {
+      if (typeof unsubscribeAdminRides === 'function') {
+        unsubscribeAdminRides();
+        unsubscribeAdminRides = null;
+      }
+      $('adminRidesList').innerHTML = 'Carregando corridas...';
+    }
+
+    async function notifyDriverBar(item) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      if (!item?.id || notifiedRideIds.has(item.id)) return;
+      notifiedRideIds.add(item.id);
+
+      const ridePayload = item.payload || {
+        c: item.code || ('#FC' + item.id),
+        s: item.serviceType || 'Corrida',
+        w: item.when || 'Agora',
+        n: item.passengerName || '-',
+        p: item.passengerPhone || '',
+        o: { t: item.originText || '-', a: item.originText || '-' },
+        st: [],
+        d: { t: item.destText || '-', a: item.destText || '-' },
+        pay: item.payment || 'Pix',
+        pr: item.price || 'R$ 0,00',
+        obs: item.obs || '',
+        grp: 1
+      };
+
+      const token = encodePayload(ridePayload);
+      const cleanPath = window.location.pathname.replace(/\/index\.html$/i, '').replace(/\/+$/, '');
+      const baseUrl = window.location.origin + (cleanPath || '/');
+      const sep = baseUrl.endsWith('/') ? '' : '/';
+      const rootDir = baseUrl.endsWith("/") ? baseUrl : baseUrl + "/";
+      const acceptUrl = `${rootDir}motorista.html?aceitar=${token}`;
+      const autoAcceptUrl = `${rootDir}motorista.html?aceitar=${token}&autoaceitar=1`;
+
+      const title = `${item.serviceType || 'Corrida'} • ${item.price || 'R$ 0,00'}`;
+      const body = `Origem: ${item.originText || '-'}\nDestino: ${item.destText || '-'}`;
+
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        await reg.showNotification(title, {
+          body,
+          icon: './icon-192.png',
+          badge: './icon-192.png',
+          tag: 'francar-ride-' + item.id,
+          renotify: true,
+          requireInteraction: true,
+          vibrate: [300, 150, 300, 150, 400],
+          data: { acceptUrl, autoAcceptUrl },
+          actions: [
+            { action: 'accept', title: '✅ Aceitar' },
+            { action: 'decline', title: '✖ Recusar' }
+          ]
+        });
+      } catch (e) {
+        console.warn('Falha ao exibir notificação:', e);
+      }
+    }
+
+    $('btnEnableDriverNotif').addEventListener('click', async () => {
+      if (!('Notification' in window)) {
+        alert('Este navegador não suporta notificações na barra.');
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') {
+        alert('Permissão negada. Ative as notificações nas configurações do Chrome/Samsung para este site.');
+        return;
+      }
+      if (auth.currentUser && !auth.currentUser.isAnonymous) {
+        try {
+          await updateDoc(doc(db, 'drivers', auth.currentUser.uid), {
+            pushEnabled: true,
+            pushUpdatedAt: serverTimestamp()
+          });
+        } catch (e) {}
+      }
+      $('btnEnableDriverNotif').textContent = '🔔 Notificações Ativas neste Celular';
+      $('btnEnableDriverNotif').style.borderColor = '#16a34a';
+      $('btnEnableDriverNotif').style.color = '#4ade80';
+    });
+
+    function startAdminRidesListener() {
+      stopAdminRidesListener();
+      unsubscribeAdminRides = onSnapshot(collection(db, 'rides'), (snap) => {
+        const box = $('adminRidesList');
+        box.innerHTML = '';
+        if (snap.empty) {
+          box.textContent = 'Nenhuma corrida registrada ainda.';
+          return;
+        }
+        const items = [];
+        snap.forEach(d => items.push({ id: d.id, ...d.data() }));
+        items.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+        items.slice(0, 20).forEach(item => {
+          const isAccepted = item.status === 'accepted';
+          const card = document.createElement('div');
+          card.className = 'queue-card';
+          card.innerHTML = `
+            <div class="queue-top">
+              <span>${item.code || ('#FC' + item.id)} • ${isAccepted ? `✅ Aceita por ${item.driverName || 'Motorista'}` : '⏳ Aguardando motorista'}</span>
+              <span class="queue-price">${item.price || 'R$ 0,00'}</span>
+            </div>
+            <div class="queue-line"><strong>Passageiro:</strong> ${item.passengerName || '-'} (${item.passengerPhone || '-'})</div>
+            <div class="queue-line"><strong>Embarque:</strong> ${item.originText || '-'}</div>
+            <div class="queue-line"><strong>Destino:</strong> ${item.destText || '-'}</div>
+          `;
+          box.appendChild(card);
+        });
+      });
+    }
+
+    function startPendingListener() {
+      stopPendingListener();
+      const q = query(collection(db, 'rides'), where('status', '==', 'pending'));
+      unsubscribePendingRides = onSnapshot(q, (snap) => {
+        const listEl = $('pendingRidesList');
+        listEl.innerHTML = '';
+        if (snap.empty) {
+          listEl.textContent = 'Nenhuma corrida pendente no momento.';
+          return;
+        }
+        const items = [];
+        snap.forEach(docSnap => items.push({ id: docSnap.id, ...docSnap.data() }));
+        items.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+        snap.docChanges().forEach((change) => {
+          if (change.type === 'added') {
+            notifyDriverBar({ id: change.doc.id, ...change.doc.data() });
+          }
+        });
+
+        items.forEach(item => {
+          const card = document.createElement('div');
+          card.className = 'queue-card';
+          card.innerHTML = `
+            <div class="queue-top">
+              <span>${item.code || ('#FC' + item.id)} • ${item.serviceType || 'Corrida'} (${item.when || 'Agora'})</span>
+              <span class="queue-price">${item.price || 'R$ 0,00'}</span>
+            </div>
+            <div class="queue-line"><strong>Passageiro:</strong> ${item.passengerName || '-'} • <strong>Pag:</strong> ${item.payment || '-'}</div>
+            <div class="queue-line"><strong>Embarque:</strong> ${item.originText || '-'}</div>
+            <div class="queue-line"><strong>Destino:</strong> ${item.destText || '-'}</div>
+          `;
+          const btnAccept = document.createElement('button');
+          btnAccept.type = 'button';
+          btnAccept.className = 'action-btn-green';
+          btnAccept.textContent = '✅ Aceitar Corrida';
+          btnAccept.onclick = async () => {
+            btnAccept.disabled = true;
+            btnAccept.textContent = 'Aceitando...';
+            const waWindow = window.open('about:blank', '_blank');
+            try {
+              const ridePayload = item.payload || {
+                c: item.code || ('#FC' + item.id),
+                s: item.serviceType || 'Corrida',
+                w: item.when || 'Agora',
+                n: item.passengerName || '-',
+                p: item.passengerPhone || '',
+                o: { t: item.originText || '-', a: item.originText || '-' },
+                st: [],
+                d: { t: item.destText || '-', a: item.destText || '-' },
+                pay: item.payment || 'Pix',
+                pr: item.price || 'R$ 0,00',
+                obs: item.obs || '',
+                grp: 1
+              };
+              await window.FRANCAR_acceptRide(ridePayload.c);
+              const cleanPhone = String(ridePayload.p || '').replace(/\D/g, '');
+              const waClientNum = cleanPhone.startsWith('55') ? cleanPhone : '55' + cleanPhone;
+              const acceptedMessage = `Olá ${ridePayload.n || ''}! Sua corrida solicitada pela FRANCAR Transportes foi aceita. O motorista está a caminho do ponto de embarque. Em breve chegará até você.`.replace(/\s+/g, ' ').trim();
+              if (waWindow && cleanPhone) {
+                waWindow.location.href = `https://wa.me/${waClientNum}?text=${encodeURIComponent(acceptedMessage)}`;
+              } else if (waWindow) {
+                waWindow.close();
+              }
+              window.FRANCAR_openRideFromQueue(ridePayload, true);
+            } catch (err) {
+              if (waWindow) waWindow.close();
+              alert(err?.message || 'Não foi possível aceitar esta corrida.');
+              btnAccept.disabled = false;
+              btnAccept.textContent = '✅ Aceitar Corrida';
+            }
+          };
+          card.appendChild(btnAccept);
+          listEl.appendChild(card);
+        });
+      }, (err) => {
+        console.error('Erro na fila em tempo real:', err);
+        $('pendingRidesList').textContent = 'Não foi possível carregar a fila em tempo real.';
+      });
+    }
+
+    window.FRANCAR_createPendingRide = async (payload) => {
+      if (!auth.currentUser) {
+        await signInAnonymously(auth);
+      }
+      const rideId = String(payload.c || '').replace(/^#FC/i, '').replace(/[^0-9A-Za-z_-]/g, '');
+      if (!rideId) return;
+      await setDoc(doc(db, 'rides', rideId), {
+        code: payload.c,
+        status: 'pending',
+        serviceType: payload.s || 'Corrida',
+        when: payload.w || 'Agora',
+        passengerName: payload.n || '-',
+        passengerPhone: payload.p || '',
+        originText: payload.o?.t || '-',
+        destText: payload.d?.t || '-',
+        payment: payload.pay || 'Pix',
+        price: payload.pr || 'R$ 0,00',
+        obs: payload.obs || '',
+        payload,
+        createdAt: serverTimestamp()
+      });
+    };
+
+    $('btnCreateAdmin').addEventListener('click', async()=>{
+      const email=$('adminEmailInput').value.trim().toLowerCase(), password=$('adminPasswordInput').value;
+      if(email!==ADMIN_EMAIL){adminStatus('O primeiro administrador deve usar o e-mail autorizado FRANCAR.',true);return;}
+      if(password.length<6){adminStatus('Digite uma senha com pelo menos 6 caracteres.',true);return;}
+      try {
+        const cred=await createUserWithEmailAndPassword(auth,email,password);
+        await setDoc(doc(db,'users',cred.user.uid),{email:ADMIN_EMAIL,role:'admin',active:true,createdAt:serverTimestamp()});
+        adminStatus('Administrador criado com sucesso.');
+      } catch(e){adminStatus(friendly(e),true);}
+    });
+
+    $('btnAdminLogin').addEventListener('click', async()=>{
+      const email = $('adminEmailInput').value.trim().toLowerCase();
+      const password = $('adminPasswordInput').value;
+      if (email !== ADMIN_EMAIL) {
+        adminStatus('Este painel é exclusivo do administrador.', true);
+        return;
+      }
+      try { await signInWithEmailAndPassword(auth, email, password); }
+      catch(e){ adminStatus(friendly(e), true); }
+    });
+
+    $('btnDriverLogin').addEventListener('click', async()=>{
+      const email = $('driverEmailInput').value.trim().toLowerCase();
+      const password = $('driverPasswordInput').value;
+      if (!email || !password) {
+        driverStatus('Preencha o e-mail e a senha do motorista.', true);
+        return;
+      }
+      try { await signInWithEmailAndPassword(auth, email, password); }
+      catch(e){ driverStatus(friendly(e), true); }
+    });
+
+    $('btnAdminLogout').addEventListener('click', () => signOut(auth));
+    $('btnDriverLogout').addEventListener('click', () => signOut(auth));
+
+    function friendly(e){
+      const m=e?.code||e?.message||'Erro';
+      return ({
+        'auth/email-already-in-use':'Este e-mail já possui cadastro. Use Entrar.',
+        'auth/invalid-credential':'E-mail ou senha incorretos.',
+        'auth/weak-password':'A senha precisa ter pelo menos 6 caracteres.',
+        'auth/operation-not-allowed':'Ative E-mail/senha em Authentication > Provedores.',
+        'permission-denied':'Permissão negada. Confira as regras do Firestore.'
+      })[m]||m;
+    }
+
+    async function loadDrivers(){
+      const snap=await getDocs(collection(db,'drivers'));
+      const box=$('driversList');
+      box.innerHTML='';
+      if(snap.empty){box.textContent='Nenhum motorista cadastrado ainda.';return;}
+      snap.forEach(d=>{
+        const x=d.data();
+        const row=document.createElement('div');
+        row.style.cssText='display:flex;flex-direction:column;gap:6px;padding:10px 0;border-bottom:1px solid #334155';
+        const label=document.createElement('div');
+        label.innerHTML=`<strong>${x.name||'Motorista'}</strong> — ${x.email}<br><span style="font-size:.76rem;color:${x.active?'#4ade80':'#fca5a5'};">${x.active?'● Ativo':'● Bloqueado'}</span>${x.phone ? ` • ${x.phone}` : ''}`;
+        const actions=document.createElement('div');
+        actions.style.cssText='display:flex;gap:8px;';
+
+        const btnToggle=document.createElement('button');
+        btnToggle.type='button';
+        btnToggle.className='toggle-btn';
+        btnToggle.style.flex='1';
+        btnToggle.textContent=x.active?'Bloquear':'Ativar';
+        btnToggle.onclick=async()=>{
+          await updateDoc(doc(db,'drivers',d.id),{active:!x.active});
+          loadDrivers();
+        };
+
+        const btnDelete=document.createElement('button');
+        btnDelete.type='button';
+        btnDelete.className='action-btn-red';
+        btnDelete.style.flex='1';
+        btnDelete.style.padding='10px 6px';
+        btnDelete.style.fontSize='.84rem';
+        btnDelete.textContent='Excluir';
+        btnDelete.onclick=async()=>{
+          if(!confirm(`Excluir o motorista "${x.name || x.email}" definitivamente do sistema?`)) return;
+          try {
+            await deleteDoc(doc(db,'drivers',d.id));
+            adminStatus(`Motorista ${x.name || x.email} excluído.`);
+            await loadDrivers();
+          } catch(err) {
+            adminStatus(friendly(err), true);
+          }
+        };
+
+        actions.append(btnToggle, btnDelete);
+        row.append(label, actions);
+        box.append(row);
+      });
+    }
+
+    $('btnAddDriver').addEventListener('click',async()=>{
+      const name=$('newDriverName').value.trim(), phone=$('newDriverPhone').value.trim(), email=$('newDriverEmail').value.trim().toLowerCase(), password=$('newDriverPassword').value;
+      if(!name||!email||password.length<6){adminStatus('Preencha nome, e-mail e senha inicial (mínimo 6 caracteres).',true);return;}
+      if(auth.currentUser?.email?.toLowerCase()!==ADMIN_EMAIL){adminStatus('Somente o administrador pode cadastrar motoristas.',true);return;}
+      try {
+        const secondaryName='francar-driver-creator';
+        const secondaryApp=getApps().find(a=>a.name===secondaryName)||initializeApp(firebaseConfig,secondaryName);
+        const secondaryAuth=getAuth(secondaryApp);
+        const userCred=await createUserWithEmailAndPassword(secondaryAuth,email,password);
+        await setDoc(doc(db,'drivers',userCred.user.uid),{name,phone,email,active:true,createdAt:serverTimestamp()});
+        await signOut(secondaryAuth);
+        adminStatus('Motorista cadastrado. Ele já pode entrar pelo link do motorista.');
+        $('newDriverName').value='';$('newDriverPhone').value='';$('newDriverEmail').value='';$('newDriverPassword').value='';
+        await loadDrivers();
+      } catch(e){adminStatus(friendly(e),true);}
+    });
+
+    window.FRANCAR_acceptRide = async (rawCode) => {
+      const user = auth.currentUser;
+      if (!user || user.isAnonymous) throw new Error('Entre com seu acesso de motorista antes de aceitar a corrida.');
+      const driverSnap = await getDoc(doc(db,'drivers',user.uid));
+      if (!driverSnap.exists() || driverSnap.data().active !== true) throw new Error('Motorista não cadastrado, excluído ou bloqueado.');
+      const rideId = String(rawCode || '').replace(/^#FC/i,'').replace(/[^0-9A-Za-z_-]/g,'');
+      if (!rideId) throw new Error('Código da corrida inválido.');
+      const rideRef = doc(db,'rides',rideId);
+      await runTransaction(db, async (tx) => {
+        const snap = await tx.get(rideRef);
+        if (!snap.exists()) {
+          throw new Error('Corrida não encontrada na fila. Peça para o cliente reenviar a solicitação.');
+        }
+        if (snap.data().status !== 'pending') {
+          throw new Error('Esta corrida já foi aceita por outro motorista.');
+        }
+        tx.update(rideRef, {
+          status: 'accepted',
+          acceptedBy: user.uid,
+          driverName: driverSnap.data().name || user.email || 'Motorista',
+          acceptedAt: serverTimestamp()
+        });
+      });
+      return true;
+    };
+
+    onAuthStateChanged(auth, async user => {
+      stopPendingListener();
+      stopAdminRidesListener();
+      const isAdminUser = user && !user.isAnonymous && user.email?.toLowerCase() === ADMIN_EMAIL;
+      $('btnAdminLogout').classList.toggle('hidden', !isAdminUser);
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        $('btnEnableDriverNotif').textContent = '🔔 Notificações Ativas neste Celular';
+        $('btnEnableDriverNotif').style.borderColor = '#16a34a';
+        $('btnEnableDriverNotif').style.color = '#4ade80';
+      }
+
+      if (!user || user.isAnonymous) {
+        showAdminSection('adminLoginBox');
+        adminStatus('Entre com o e-mail e senha do administrador.');
+        showDriverSection('driverLoginBox');
+        driverStatus('Entre com seu e-mail e senha para aceitar corridas.');
+        $('btnDriverLogout').classList.add('hidden');
+        $('drvAuthBannerText').textContent = '⚠️ Faça login na Área do Motorista para aceitar';
+        return;
+      }
+
+      if (isAdminUser) {
+        try {
+          const uref=doc(db,'users',user.uid), usnap=await getDoc(uref);
+          if(!usnap.exists()) await setDoc(uref,{email:ADMIN_EMAIL,role:'admin',active:true,createdAt:serverTimestamp()});
+          showAdminSection('adminBox');
+          adminStatus('Administrador conectado: ' + ADMIN_EMAIL);
+          await loadDrivers();
+          startAdminRidesListener();
+        } catch(e) {
+          showAdminSection('adminLoginBox');
+          adminStatus(friendly(e), true);
+        }
+        try {
+          const dAdmin = await getDoc(doc(db,'drivers',user.uid));
+          if (dAdmin.exists() && dAdmin.data().active === true) {
+            showDriverSection('driverAccountBox');
+            $('driverAccountName').textContent = (dAdmin.data().name || ADMIN_EMAIL) + ' (Admin/Motorista)';
+            driverStatus('Acesso de motorista liberado.');
+            $('btnDriverLogout').classList.remove('hidden');
+            $('drvAuthBannerText').textContent = '✅ Conectado: ' + (dAdmin.data().name || 'Administrador');
+            startPendingListener();
+          } else {
+            showDriverSection('driverLoginBox');
+            driverStatus('Para atuar como motorista, cadastre seu usuário ou entre com uma conta de motorista.');
+            $('btnDriverLogout').classList.add('hidden');
+            $('drvAuthBannerText').textContent = '⚠️ Conectado apenas como Admin (sem perfil de motorista ativo)';
+          }
+        } catch(e) {}
+        return;
+      }
+
+      showAdminSection('adminLoginBox');
+      adminStatus('Área restrita ao administrador.');
+      try {
+        const d = await getDoc(doc(db,'drivers',user.uid));
+        if (!d.exists() || d.data().active !== true) {
+          await signOut(auth);
+          driverStatus('Motorista não cadastrado, excluído ou bloqueado.', true);
+          return;
+        }
+        showDriverSection('driverAccountBox');
+        $('driverAccountName').textContent = d.data().name || user.email;
+        driverStatus('Motorista conectado e pronto para aceitar corridas.');
+        $('btnDriverLogout').classList.remove('hidden');
+        $('drvAuthBannerText').textContent = '✅ Motorista: ' + (d.data().name || user.email);
+        startPendingListener();
+      } catch(e) {
+        showDriverSection('driverLoginBox');
+        driverStatus(friendly(e), true);
+      }
+    });
+  </script>
+</body>
+</html>

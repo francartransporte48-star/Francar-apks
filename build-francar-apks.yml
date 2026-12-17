@@ -1,0 +1,55 @@
+name: Build FRANCAR APKs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    name: APK ${{ matrix.module }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - module: passageiro
+            app_id: br.com.francar.passageiro
+            app_name: "FRANCAR Passageiro"
+            start_url: "https://francartransporteparticular.netlify.app/"
+          - module: motorista
+            app_id: br.com.francar.motorista
+            app_name: "FRANCAR Motorista"
+            start_url: "https://francartransporteparticular.netlify.app/motorista.html"
+          - module: admin
+            app_id: br.com.francar.admin
+            app_name: "FRANCAR Admin"
+            start_url: "https://francartransporteparticular.netlify.app/admin.html"
+
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+      - name: Preparar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Preparar Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Compilar APK
+        run: |
+          gradle --no-daemon assembleDebug \
+            -PappId="${{ matrix.app_id }}" \
+            -PappName="${{ matrix.app_name }}" \
+            -PstartUrl="${{ matrix.start_url }}"
+      - name: Renomear APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk "FRANCAR-${{ matrix.module }}.apk"
+      - name: Disponibilizar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FRANCAR-${{ matrix.module }}
+          path: FRANCAR-${{ matrix.module }}.apk
+          if-no-files-found: error
+          retention-days: 30
