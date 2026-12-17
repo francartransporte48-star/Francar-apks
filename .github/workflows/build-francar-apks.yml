@@ -1,0 +1,53 @@
+name: Build FRANCAR APKs
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - module: passageiro
+            app_id: br.com.francar.passageiro
+            app_name: "FRANCAR Passageiro"
+            start_url: "https://francartransporteparticular.netlify.app/?modo=passageiro"
+          - module: motorista
+            app_id: br.com.francar.motorista
+            app_name: "FRANCAR Motorista"
+            start_url: "https://francartransporteparticular.netlify.app/?modo=motorista"
+          - module: admin
+            app_id: br.com.francar.admin
+            app_name: "FRANCAR Admin"
+            start_url: "https://francartransporteparticular.netlify.app/?modo=admin"
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Set up JDK
+        uses: actions/setup-java@v3
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Update Android Manifest and Gradle for ${{ matrix.module }}
+        run: |
+          sed -i 's|applicationId ".*"|applicationId "${{ matrix.app_id }}"|g' app/build.gradle
+          sed -i 's|android:label=".*"|android:label="${{ matrix.app_name }}"|g' app/src/main/AndroidManifest.xml
+          sed -i 's|startUrl = ".*"|startUrl = "${{ matrix.start_url }}"|g' app/src/main/java/com/example/francar/MainActivity.kt
+
+      - name: Build APK
+        run: ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v3
+        with:
+          name: ${{ matrix.module }}-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
